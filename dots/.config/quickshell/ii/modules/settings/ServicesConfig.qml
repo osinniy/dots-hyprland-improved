@@ -275,4 +275,74 @@ ContentPage {
             }
         }
     }
+
+    ContentSection {
+        icon: "home"
+        title: Translation.tr("Home Assistant")
+        ConfigRow {
+            ConfigSwitch {
+                buttonIcon: "home"
+                text: Translation.tr("Enable Home Assistant widget")
+                checked: Config.options.homeAssistant.enable
+                onCheckedChanged: {
+                    Config.options.homeAssistant.enable = checked;
+                }
+            }
+        }
+
+        MaterialTextArea {
+            Layout.fillWidth: true
+            placeholderText: Translation.tr("Base URL (e.g. http://192.168.1.50:8123)")
+            text: Config.options.homeAssistant.baseUrl
+            wrapMode: TextEdit.Wrap
+            onTextChanged: {
+                Config.options.homeAssistant.baseUrl = text;
+            }
+        }
+
+        MaterialTextArea {
+            Layout.fillWidth: true
+            placeholderText: Translation.tr("Entity ID (e.g. sensor.living_room_temperature)")
+            text: Config.options.homeAssistant.entityId
+            wrapMode: TextEdit.Wrap
+            onTextChanged: {
+                Config.options.homeAssistant.entityId = text;
+            }
+        }
+
+        MaterialTextField {
+            Layout.fillWidth: true
+            placeholderText: Translation.tr("Long-lived access token")
+            echoMode: TextInput.Password
+            text: KeyringStorage.keyringData?.homeAssistant?.token ?? ""
+            onEditingFinished: {
+                var stored = KeyringStorage.keyringData?.homeAssistant?.token ?? "";
+                if (text !== stored) {
+                    KeyringStorage.setNestedField(["homeAssistant", "token"], text);
+                }
+            }
+        }
+
+        MaterialTextArea {
+            Layout.fillWidth: true
+            placeholderText: Translation.tr("Icon name (Material Symbol, e.g. thermostat)")
+            text: Config.options.homeAssistant.icon
+            wrapMode: TextEdit.Wrap
+            onTextChanged: {
+                Config.options.homeAssistant.icon = text;
+            }
+        }
+
+        ConfigSpinBox {
+            icon: "av_timer"
+            text: Translation.tr("Polling interval (s)")
+            value: Config.options.homeAssistant.fetchInterval
+            from: 5
+            to: 60
+            stepSize: 1
+            onValueChanged: {
+                Config.options.homeAssistant.fetchInterval = value;
+            }
+        }
+    }
 }

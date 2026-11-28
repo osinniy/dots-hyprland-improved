@@ -338,6 +338,16 @@ Item { // Bar content region
                     WeatherBar {}
                 }
             }
+
+            // Home Assistant
+            Loader {
+                Layout.leftMargin: 4
+                active: Config.options.homeAssistant.enable
+
+                sourceComponent: BarGroup {
+                    HomeAssistantBar {}
+                }
+            }
         }
     }
 }

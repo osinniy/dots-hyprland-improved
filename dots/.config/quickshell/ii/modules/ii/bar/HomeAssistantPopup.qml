@@ -1,0 +1,73 @@
+import qs.services
+import qs.modules.common
+import qs.modules.common.widgets
+
+import Quickshell
+import QtQuick
+import QtQuick.Layouts
+
+StyledPopup {
+    id: root
+
+    ColumnLayout {
+        anchors.centerIn: parent
+        spacing: 5
+
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 6
+
+            MaterialSymbol {
+                fill: 0
+                font.weight: Font.Medium
+                text: Config.options.homeAssistant.icon
+                iconSize: Appearance.font.pixelSize.large
+                color: Appearance.colors.colOnSurfaceVariant
+            }
+
+            StyledText {
+                text: HomeAssistant.attributes?.friendly_name ?? Config.options.homeAssistant.entityId
+                font {
+                    weight: Font.Medium
+                    pixelSize: Appearance.font.pixelSize.normal
+                }
+                color: Appearance.colors.colOnSurfaceVariant
+            }
+        }
+
+        StyledText {
+            Layout.alignment: Qt.AlignHCenter
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colOnSurfaceVariant
+            text: {
+                if (HomeAssistant.status === "unauthorized") return Translation.tr("Token rejected — check Settings");
+                if (HomeAssistant.status === "offline") return Translation.tr("Offline");
+                if (HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return HomeAssistant.state;
+                var unit = HomeAssistant.attributes?.unit_of_measurement ?? "";
+                return unit ? (HomeAssistant.state + " " + unit) : HomeAssistant.state;
+            }
+        }
+
+        StyledText {
+            Layout.alignment: Qt.AlignHCenter
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colOnSurfaceVariant
+            text: Translation.tr("Last updated: %1").arg(HomeAssistant.lastUpdated)
+        }
+
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 8
+
+            RippleButton {
+                buttonText: Translation.tr("Refresh")
+                onClicked: HomeAssistant.fetchState()
+            }
+
+            RippleButton {
+                buttonText: Translation.tr("Open in HA")
+                onClicked: Quickshell.execDetached(["xdg-open", Config.options.homeAssistant.baseUrl + "/"])
+            }
+        }
+    }
+}
