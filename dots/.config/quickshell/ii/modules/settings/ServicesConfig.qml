@@ -7,6 +7,10 @@ import qs.modules.common.widgets
 ContentPage {
     forceWidth: true
 
+    Component.onCompleted: {
+        KeyringStorage.fetchKeyringData();
+    }
+
     ContentSection {
         icon: "neurology"
         title: Translation.tr("AI")
@@ -315,21 +319,12 @@ ContentPage {
             placeholderText: Translation.tr("Long-lived access token")
             echoMode: TextInput.Password
             text: KeyringStorage.keyringData?.homeAssistant?.token ?? ""
-            onEditingFinished: {
-                var stored = KeyringStorage.keyringData?.homeAssistant?.token ?? "";
-                if (text !== stored) {
-                    KeyringStorage.setNestedField(["homeAssistant", "token"], text);
-                }
-            }
-        }
-
-        MaterialTextArea {
-            Layout.fillWidth: true
-            placeholderText: Translation.tr("Icon fallback (Material Symbol, e.g. battery_android_5)")
-            text: Config.options.homeAssistant.icon
-            wrapMode: TextEdit.Wrap
             onTextChanged: {
-                Config.options.homeAssistant.icon = text;
+                var stored = KeyringStorage.keyringData?.homeAssistant?.token ?? "";
+                var next = text.trim();
+                if (next !== stored) {
+                    KeyringStorage.setNestedField(["homeAssistant", "token"], next);
+                }
             }
         }
 
@@ -342,6 +337,18 @@ ContentPage {
             stepSize: 1
             onValueChanged: {
                 Config.options.homeAssistant.fetchInterval = value;
+            }
+        }
+
+        ConfigSpinBox {
+            icon: "123"
+            text: Translation.tr("Value decimals")
+            value: Config.options.homeAssistant.decimals
+            from: 0
+            to: 3
+            stepSize: 1
+            onValueChanged: {
+                Config.options.homeAssistant.decimals = value;
             }
         }
     }

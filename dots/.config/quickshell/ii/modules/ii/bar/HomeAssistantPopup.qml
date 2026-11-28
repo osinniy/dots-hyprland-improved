@@ -20,7 +20,7 @@ StyledPopup {
             MaterialSymbol {
                 fill: 0
                 font.weight: Font.Medium
-                text: Icons.getHomeAssistantIcon(HomeAssistant.attributes?.icon, HomeAssistant.attributes?.device_class, Config.options.homeAssistant.icon)
+                text: Icons.getHomeAssistantIcon(HomeAssistant.attributes?.icon, HomeAssistant.attributes?.device_class)
                 iconSize: Appearance.font.pixelSize.large
                 color: Appearance.colors.colOnSurfaceVariant
             }
@@ -44,7 +44,8 @@ StyledPopup {
                 if (HomeAssistant.status === "offline") return Translation.tr("Offline");
                 if (HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return HomeAssistant.state;
                 var unit = HomeAssistant.attributes?.unit_of_measurement ?? "";
-                return unit ? (HomeAssistant.state + " " + unit) : HomeAssistant.state;
+                var value = HomeAssistant.formatValue(HomeAssistant.state);
+                return unit ? (value + " " + unit) : value;
             }
         }
 

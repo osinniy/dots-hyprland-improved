@@ -20,14 +20,15 @@ MouseArea {
         if (HomeAssistant.status === "unauthorized") return "--";
         if (!HomeAssistant.state || HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return "--";
         var unit = HomeAssistant.attributes?.unit_of_measurement ?? "";
-        return unit ? (HomeAssistant.state + " " + unit) : HomeAssistant.state;
+        var value = HomeAssistant.formatValue(HomeAssistant.state);
+        return unit ? (value + " " + unit) : value;
     }
 
     property string displayIcon: {
         if (HomeAssistant.status === "unauthorized") return "warning";
         if (HomeAssistant.status === "offline") return "cloud_off";
         if (HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return "cloud_off";
-        return Icons.getHomeAssistantIcon(HomeAssistant.attributes?.icon, HomeAssistant.attributes?.device_class, Config.options.homeAssistant.icon);
+        return Icons.getHomeAssistantIcon(HomeAssistant.attributes?.icon, HomeAssistant.attributes?.device_class);
     }
 
     property bool isError: HomeAssistant.status !== "ok" || HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown"

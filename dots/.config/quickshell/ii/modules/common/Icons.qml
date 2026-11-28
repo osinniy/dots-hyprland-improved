@@ -157,7 +157,7 @@ Singleton {
         "washing-machine": "local_laundry_service"
     })
 
-    function getHomeAssistantIcon(mdiIcon: string, deviceClass: string, fallback: string): string {
+    function getHomeAssistantIcon(mdiIcon: string, deviceClass: string): string {
         var raw = (mdiIcon ?? "").toString().trim();
         if (raw.startsWith("mdi:")) {
             raw = raw.slice(4);
@@ -184,6 +184,6 @@ Singleton {
         if (dc === "temperature") return "thermostat";
         if (dc === "humidity") return "humidity";
         if (dc === "power" || dc === "energy") return "power";
-        return fallback ?? "home";
+        return "home";
     }
 }

@@ -26,6 +26,17 @@ Singleton {
 
     readonly property string token: KeyringStorage.keyringData?.homeAssistant?.token ?? ""
 
+    readonly property int decimals: Config.options.homeAssistant.decimals ?? 1
+
+    function formatValue(raw: string): string {
+        var decimals = root.decimals ?? 1;
+        if (decimals < 0) decimals = 0;
+        if (decimals > 3) decimals = 3;
+        var n = parseFloat(raw);
+        if (isNaN(n)) return raw;
+        return n.toFixed(decimals);
+    }
+
     property var currentRequest: null
 
     function fetchState() {

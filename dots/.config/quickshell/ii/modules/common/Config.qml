@@ -588,7 +588,7 @@ Singleton {
                 property string baseUrl: "http://192.168.1.50:8123"
                 property string entityId: "sensor.example"
                 property int fetchInterval: 10 // seconds, range 5-60
-                property string icon: "thermostat"
+                property int decimals: 1 // decimal places for numeric values, range 0-3
             }
 
             property JsonObject wallpaperSelector: JsonObject {
