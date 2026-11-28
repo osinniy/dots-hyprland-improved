@@ -325,7 +325,7 @@ ContentPage {
 
         MaterialTextArea {
             Layout.fillWidth: true
-            placeholderText: Translation.tr("Icon name (Material Symbol, e.g. thermostat)")
+            placeholderText: Translation.tr("Icon fallback (Material Symbol, e.g. battery_android_5)")
             text: Config.options.homeAssistant.icon
             wrapMode: TextEdit.Wrap
             onTextChanged: {

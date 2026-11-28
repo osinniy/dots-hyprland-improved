@@ -27,7 +27,7 @@ MouseArea {
         if (HomeAssistant.status === "unauthorized") return "warning";
         if (HomeAssistant.status === "offline") return "cloud_off";
         if (HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return "cloud_off";
-        return Config.options.homeAssistant.icon;
+        return Icons.getHomeAssistantIcon(HomeAssistant.attributes?.icon, HomeAssistant.attributes?.device_class, Config.options.homeAssistant.icon);
     }
 
     property bool isError: HomeAssistant.status !== "ok" || HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown"

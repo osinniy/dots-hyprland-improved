@@ -20,7 +20,7 @@ StyledPopup {
             MaterialSymbol {
                 fill: 0
                 font.weight: Font.Medium
-                text: Config.options.homeAssistant.icon
+                text: Icons.getHomeAssistantIcon(HomeAssistant.attributes?.icon, HomeAssistant.attributes?.device_class, Config.options.homeAssistant.icon)
                 iconSize: Appearance.font.pixelSize.large
                 color: Appearance.colors.colOnSurfaceVariant
             }
