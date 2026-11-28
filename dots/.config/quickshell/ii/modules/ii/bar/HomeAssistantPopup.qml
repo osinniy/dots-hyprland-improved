@@ -11,9 +11,16 @@ StyledPopup {
 
     property bool hovered: false
 
-    ColumnLayout {
+    Item {
+        id: wrapper
         anchors.centerIn: parent
-        spacing: 5
+        implicitWidth: columnLayout.implicitWidth
+        implicitHeight: columnLayout.implicitHeight
+
+        ColumnLayout {
+            id: columnLayout
+            anchors.centerIn: parent
+            spacing: 5
 
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
@@ -73,6 +80,21 @@ StyledPopup {
                     var baseUrl = Config.options.homeAssistant.baseUrl.replace(/\/$/, "");
                     var entityId = Config.options.homeAssistant.entityId;
                     Quickshell.execDetached(["xdg-open", baseUrl + "/history?entity_id=" + encodeURIComponent(entityId)]);
+                }
+            }
+        }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            z: 999
+            onContainsMouseChanged: {
+                root.hovered = containsMouse;
+                if (!containsMouse && hoverTarget && hoverTarget.closeArmed) {
+                    hoverTarget.popupOpen = false;
+                    hoverTarget.closeArmed = false;
                 }
             }
         }
