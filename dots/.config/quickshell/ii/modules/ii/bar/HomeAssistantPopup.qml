@@ -67,7 +67,11 @@ StyledPopup {
 
             RippleButton {
                 buttonText: Translation.tr("Open in HA")
-                onClicked: Quickshell.execDetached(["xdg-open", Config.options.homeAssistant.baseUrl + "/"])
+                onClicked: {
+                    var baseUrl = Config.options.homeAssistant.baseUrl.replace(/\/$/, "");
+                    var entityId = Config.options.homeAssistant.entityId;
+                    Quickshell.execDetached(["xdg-open", baseUrl + "/history?entity_id=" + encodeURIComponent(entityId)]);
+                }
             }
         }
     }
