@@ -20,6 +20,6 @@ Fork of [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) ("illogica
 ## Quickshell dev loop
 
 - Shell runs as `qs -c ii` (`qsConfig=ii` set in `dots/.config/hypr/hyprland/variables.lua`); quickshell + venv live in `~/.local/state/quickshell/.venv` (`ILLOGICAL_IMPULSE_VIRTUAL_ENV`, set in `dots/.config/hypr/hyprland/env.lua`).
-- To test QML changes: edit `dots/.config/quickshell/ii/`, run `./setup install-files -f` (the `-f` skips the interactive pause), then restart quickshell (e.g. kill `qs` process; Hyprland restarts it via `execs.lua`).
-- Quickshell runs as a long-lived `qs -c ii` (Hyprland `execs.lua`). Never start a second foreground `qs -c ii` while one is already running — it hangs and blocks. To verify, check the running instance's logs (e.g. `journalctl --user` / qs log files) instead of launching a new one.
+- To test QML changes: edit `dots/.config/quickshell/ii/`, run `./setup install-files -f` (the `-f` skips the interactive pause), then restart quickshell manually: kill the `qs` process and start `qs -c ii` yourself (Hyprland only starts it once at login via `execs.lua`; killing it leaves nothing running).
+- Quickshell runs as a long-lived `qs -c ii` (started once at login via `execs.lua`). Never start a second foreground `qs -c ii` while one is already running — it hangs and blocks. To verify, check the running instance's logs (e.g. `journalctl --user` / qs log files) instead of launching a new one.
 - No tests, no lint, no CI of value locally (.github workflows are upstream's).
