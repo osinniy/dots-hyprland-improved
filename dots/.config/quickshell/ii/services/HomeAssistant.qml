@@ -41,7 +41,10 @@ Singleton {
 
     function fetchState() {
         if (!root.enabled) return;
+        if (!KeyringStorage.loaded) return;
+        if (!root.token) return;
         if (!root.baseUrl || !root.entityId) return;
+        console.info("[HA] fetchState triggered status=" + root.status + " tokenLen=" + root.token.length);
 
         if (root.currentRequest && root.currentRequest.readyState !== XMLHttpRequest.DONE) {
             root.currentRequest.abort();
@@ -68,8 +71,10 @@ Singleton {
                     console.error("[HomeAssistant] Failed to parse response: " + e);
                 }
             } else if (xhr.status === 401) {
+                console.info("[HA] fetchState 401 tokenLen=" + root.token.length);
                 root.status = "unauthorized";
             } else {
+                console.info("[HA] fetchState status=" + xhr.status + " tokenLen=" + root.token.length);
                 root.status = "offline";
             }
         };
