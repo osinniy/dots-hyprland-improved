@@ -15,6 +15,7 @@ Singleton {
 
     readonly property string baseUrl: Config.options.homeAssistant.baseUrl
     readonly property string entityId: Config.options.homeAssistant.entityId
+    readonly property string displayName: Config.options.homeAssistant.displayName ?? ""
     readonly property bool enabled: Config.options.homeAssistant.enable
 
     // List-shaped for future multi-sensor work; v1 fetches only index 0.

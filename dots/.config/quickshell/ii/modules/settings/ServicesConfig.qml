@@ -314,6 +314,16 @@ ContentPage {
             }
         }
 
+        MaterialTextArea {
+            Layout.fillWidth: true
+            placeholderText: Translation.tr("Display name (empty = use HA name, e.g. Battery)")
+            text: Config.options.homeAssistant.displayName
+            wrapMode: TextEdit.Wrap
+            onTextChanged: {
+                Config.options.homeAssistant.displayName = text;
+            }
+        }
+
         MaterialTextField {
             Layout.fillWidth: true
             placeholderText: Translation.tr("Long-lived access token")

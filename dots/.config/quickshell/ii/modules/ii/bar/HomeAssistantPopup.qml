@@ -35,7 +35,7 @@ StyledPopup {
             }
 
             StyledText {
-                text: HomeAssistant.attributes?.friendly_name ?? Config.options.homeAssistant.entityId
+                text: Config.options.homeAssistant.displayName?.trim() ? Config.options.homeAssistant.displayName : (HomeAssistant.attributes?.friendly_name ?? Config.options.homeAssistant.entityId)
                 font {
                     weight: Font.Medium
                     pixelSize: Appearance.font.pixelSize.normal
