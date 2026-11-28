@@ -38,22 +38,51 @@ MouseArea {
 
     property bool isError: HomeAssistant.status !== "ok" || HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown"
 
+    property real progressValue: {
+        var raw = parseFloat(HomeAssistant.state);
+        if (HomeAssistant.status !== "ok" || isNaN(raw)) return 0;
+        var unit = HomeAssistant.attributes?.unit_of_measurement ?? "";
+        var isPercentSensor = unit === "%" || HomeAssistant.attributes?.device_class === "battery";
+        if (!isPercentSensor) return 1;
+        if (raw < 0) return 0;
+        if (raw > 100) return 1;
+        return raw / 100;
+    }
+
     RowLayout {
         id: rowLayout
         anchors.centerIn: parent
-        spacing: 4
+        spacing: 8
 
-        MaterialSymbol {
-            fill: 1
-            text: root.displayIcon
-            iconSize: Appearance.font.pixelSize.normal
-            color: root.isError ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colOnLayer1
+        ClippedFilledCircularProgress {
+            id: circProg
             Layout.alignment: Qt.AlignVCenter
+            lineWidth: Appearance.rounding.unsharpen
+            value: root.progressValue
+            implicitSize: 20
+            colPrimary: root.isError ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colOnSecondaryContainer
+            accountForLightBleeding: !root.isError
+            enableAnimation: false
+
+            Item {
+                anchors.centerIn: parent
+                width: circProg.implicitSize
+                height: circProg.implicitSize
+
+                MaterialSymbol {
+                    anchors.centerIn: parent
+                    font.weight: Font.DemiBold
+                    fill: 1
+                    text: root.displayIcon
+                    iconSize: Appearance.font.pixelSize.normal
+                    color: root.isError ? Appearance.colors.colOnSurfaceVariant : Appearance.m3colors.m3onSecondaryContainer
+                }
+            }
         }
 
         StyledText {
             font.pixelSize: Appearance.font.pixelSize.small
-            color: root.isError ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colOnLayer1
+            color: Appearance.colors.colOnLayer1
             text: root.displayText
             Layout.alignment: Qt.AlignVCenter
         }
