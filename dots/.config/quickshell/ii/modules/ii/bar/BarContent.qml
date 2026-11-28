@@ -108,6 +108,16 @@ Item { // Bar content region
         }
         spacing: 4
 
+        // Home Assistant (left of system stats)
+        Loader {
+            anchors.verticalCenter: parent.verticalCenter
+            active: Config.options.homeAssistant.enable
+
+            sourceComponent: BarGroup {
+                HomeAssistantBar {}
+            }
+        }
+
         BarGroup {
             id: leftCenterGroup
             anchors.verticalCenter: parent.verticalCenter
@@ -336,16 +346,6 @@ Item { // Bar content region
 
                 sourceComponent: BarGroup {
                     WeatherBar {}
-                }
-            }
-
-            // Home Assistant
-            Loader {
-                Layout.leftMargin: 4
-                active: Config.options.homeAssistant.enable
-
-                sourceComponent: BarGroup {
-                    HomeAssistantBar {}
                 }
             }
         }
