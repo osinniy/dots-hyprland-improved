@@ -9,6 +9,8 @@ import QtQuick.Layouts
 StyledPopup {
     id: root
 
+    property bool hovered: false
+
     ColumnLayout {
         anchors.centerIn: parent
         spacing: 5

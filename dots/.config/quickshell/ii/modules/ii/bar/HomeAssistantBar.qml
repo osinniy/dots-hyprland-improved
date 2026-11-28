@@ -14,11 +14,34 @@ MouseArea {
     implicitHeight: Appearance.sizes.barHeight
 
     acceptedButtons: Qt.LeftButton
-    hoverEnabled: true
-    property bool popupPinned: false
+    hoverEnabled: !Config.options.bar.tooltips.clickToShow
+    property bool popupOpen: false
+    property bool closeArmed: false
 
     onClicked: {
-        popupPinned = !popupPinned;
+        if (root.popupOpen) {
+            root.popupOpen = false;
+            root.closeArmed = false;
+            closeTimer.stop();
+        } else {
+            root.popupOpen = true;
+            root.closeArmed = false;
+            closeTimer.restart();
+        }
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 3000
+        repeat: false
+        onTriggered: {
+            if (popup.hovered) {
+                root.closeArmed = true;
+            } else {
+                root.popupOpen = false;
+                root.closeArmed = false;
+            }
+        }
     }
 
     property string displayText: {
@@ -91,6 +114,6 @@ MouseArea {
     HomeAssistantPopup {
         id: popup
         hoverTarget: root
-        active: (hoverTarget && hoverTarget.containsMouse) || (hoverTarget && hoverTarget.popupPinned)
+        active: (hoverTarget && hoverTarget.containsMouse) || (hoverTarget && hoverTarget.popupOpen)
     }
 }
