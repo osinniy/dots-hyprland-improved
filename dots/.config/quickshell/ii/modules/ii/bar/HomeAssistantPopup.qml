@@ -62,7 +62,14 @@ StyledPopup {
             Layout.alignment: Qt.AlignHCenter
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: Appearance.colors.colOnSurfaceVariant
-            text: Translation.tr("Last updated: %1").arg(HomeAssistant.lastUpdated)
+            text: {
+                var d = new Date(HomeAssistant.lastUpdated);
+                if (isNaN(d)) return "";
+                var hh = String(d.getHours()).padStart(2, "0");
+                var mm = String(d.getMinutes()).padStart(2, "0");
+                var ss = String(d.getSeconds()).padStart(2, "0");
+                return Translation.tr("Last updated: %1:%2:%3").arg(hh).arg(mm).arg(ss);
+            }
         }
 
         RowLayout {
