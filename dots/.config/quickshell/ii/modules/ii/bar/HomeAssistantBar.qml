@@ -14,7 +14,12 @@ MouseArea {
     implicitHeight: Appearance.sizes.barHeight
 
     acceptedButtons: Qt.LeftButton
-    hoverEnabled: !Config.options.bar.tooltips.clickToShow
+    hoverEnabled: true
+    property bool popupPinned: false
+
+    onClicked: {
+        popupPinned = !popupPinned;
+    }
 
     property string displayText: {
         if (HomeAssistant.status === "unauthorized") return "--";
@@ -36,11 +41,12 @@ MouseArea {
     RowLayout {
         id: rowLayout
         anchors.centerIn: parent
+        spacing: 4
 
         MaterialSymbol {
-            fill: 0
+            fill: 1
             text: root.displayIcon
-            iconSize: Appearance.font.pixelSize.large
+            iconSize: Appearance.font.pixelSize.normal
             color: root.isError ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colOnLayer1
             Layout.alignment: Qt.AlignVCenter
         }
@@ -56,5 +62,6 @@ MouseArea {
     HomeAssistantPopup {
         id: popup
         hoverTarget: root
+        active: (hoverTarget && hoverTarget.containsMouse) || (hoverTarget && hoverTarget.popupPinned)
     }
 }
