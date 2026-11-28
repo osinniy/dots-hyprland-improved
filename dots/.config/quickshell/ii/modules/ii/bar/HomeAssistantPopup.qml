@@ -80,6 +80,10 @@ StyledPopup {
                     var baseUrl = Config.options.homeAssistant.baseUrl.replace(/\/$/, "");
                     var entityId = Config.options.homeAssistant.entityId;
                     Quickshell.execDetached(["xdg-open", baseUrl + "/history?entity_id=" + encodeURIComponent(entityId)]);
+                    if (hoverTarget) {
+                        hoverTarget.popupOpen = false;
+                        hoverTarget.closeArmed = false;
+                    }
                 }
             }
         }
