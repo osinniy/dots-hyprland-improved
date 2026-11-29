@@ -48,7 +48,7 @@ MouseArea {
     RowLayout {
         id: rowLayout
         anchors.centerIn: parent
-        spacing: 8
+        spacing: 4
 
         Repeater {
             model: ScriptModel { values: HomeAssistant.sensorsForModel }

@@ -60,7 +60,7 @@ StyledPopup {
                         }
 
                         StyledText {
-                            Layout.preferredWidth: 132
+                            Layout.maximumWidth: 132
                             wrapMode: Text.Wrap
                             horizontalAlignment: Text.AlignCenter
                             maximumLineCount: 2
@@ -87,7 +87,8 @@ StyledPopup {
                             spacing: 4
 
                             StyledText {
-                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.maximumWidth: 168
                                 wrapMode: Text.WrapAnywhere
                                 horizontalAlignment: Text.AlignCenter
                                 maximumLineCount: 2
@@ -106,7 +107,8 @@ StyledPopup {
                             }
 
                             StyledText {
-                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.maximumWidth: 168
                                 wrapMode: Text.WrapAnywhere
                                 horizontalAlignment: Text.AlignCenter
                                 maximumLineCount: 2
