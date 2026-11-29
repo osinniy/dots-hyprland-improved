@@ -590,6 +590,7 @@ Singleton {
                 property string displayName: "" // empty = use HA friendly_name
                 property int fetchInterval: 10 // seconds, range 5-60
                 property int decimals: 1 // decimal places for numeric values, range 0-3
+                property list<var> sensors: []
             }
 
             property JsonObject wallpaperSelector: JsonObject {
