@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -304,26 +305,6 @@ ContentPage {
             }
         }
 
-        MaterialTextArea {
-            Layout.fillWidth: true
-            placeholderText: Translation.tr("Entity ID (e.g. sensor.living_room_temperature)")
-            text: Config.options.homeAssistant.entityId
-            wrapMode: TextEdit.Wrap
-            onTextChanged: {
-                Config.options.homeAssistant.entityId = text;
-            }
-        }
-
-        MaterialTextArea {
-            Layout.fillWidth: true
-            placeholderText: Translation.tr("Display name (empty = use HA name, e.g. Battery)")
-            text: Config.options.homeAssistant.displayName
-            wrapMode: TextEdit.Wrap
-            onTextChanged: {
-                Config.options.homeAssistant.displayName = text;
-            }
-        }
-
         MaterialTextField {
             Layout.fillWidth: true
             placeholderText: Translation.tr("Long-lived access token")
@@ -350,15 +331,80 @@ ContentPage {
             }
         }
 
-        ConfigSpinBox {
-            icon: "123"
-            text: Translation.tr("Value decimals")
-            value: Config.options.homeAssistant.decimals
-            from: 0
-            to: 3
-            stepSize: 1
-            onValueChanged: {
-                Config.options.homeAssistant.decimals = value;
+        Repeater {
+            model: ScriptModel { values: HomeAssistant.effectiveConfigSensors() }
+            delegate: ColumnLayout {
+                required property var modelData
+                required property int index
+                Layout.fillWidth: true
+
+                MaterialTextArea {
+                    Layout.fillWidth: true
+                    placeholderText: Translation.tr("Entity ID (e.g. sensor.living_room_temperature)")
+                    text: modelData.entityId
+                    wrapMode: TextEdit.Wrap
+                    onEditingFinished: {
+                        if (text !== modelData.entityId) {
+                            var copy = HomeAssistant.effectiveConfigSensors().slice();
+                            copy[index] = { "entityId": text, "displayName": copy[index].displayName ?? "", "decimals": copy[index].decimals ?? 1 };
+                            Config.options.homeAssistant.sensors = copy;
+                        }
+                    }
+                }
+
+                MaterialTextArea {
+                    Layout.fillWidth: true
+                    placeholderText: Translation.tr("Display name (empty = use HA name, e.g. Battery)")
+                    text: modelData.displayName
+                    wrapMode: TextEdit.Wrap
+                    onEditingFinished: {
+                        if (text !== modelData.displayName) {
+                            var copy = HomeAssistant.effectiveConfigSensors().slice();
+                            copy[index] = { "entityId": copy[index].entityId, "displayName": text, "decimals": copy[index].decimals ?? 1 };
+                            Config.options.homeAssistant.sensors = copy;
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    ConfigSpinBox {
+                        Layout.fillWidth: true
+                        icon: "123"
+                        text: Translation.tr("Value decimals")
+                        value: modelData.decimals
+                        from: 0
+                        to: 3
+                        stepSize: 1
+                        onValueChanged: {
+                            if (value !== modelData.decimals) {
+                                var copy = HomeAssistant.effectiveConfigSensors().slice();
+                                copy[index] = { "entityId": copy[index].entityId, "displayName": copy[index].displayName ?? "", "decimals": value };
+                                Config.options.homeAssistant.sensors = copy;
+                            }
+                        }
+                    }
+
+                    RippleButton {
+                        buttonText: Translation.tr("Remove")
+                        enabled: HomeAssistant.effectiveConfigSensors().length > 1
+                        onClicked: {
+                            var copy = HomeAssistant.effectiveConfigSensors().slice().filter((_, i) => i !== index);
+                            Config.options.homeAssistant.sensors = copy;
+                        }
+                    }
+                }
+            }
+        }
+
+        RippleButton {
+            Layout.alignment: Qt.AlignLeft
+            buttonText: Translation.tr("Add sensor")
+            onClicked: {
+                var copy = HomeAssistant.effectiveConfigSensors().slice();
+                copy.push({ "entityId": "sensor.example", "displayName": "", "decimals": Config.options.homeAssistant.decimals ?? 1 });
+                Config.options.homeAssistant.sensors = copy;
             }
         }
     }
