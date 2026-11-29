@@ -8,12 +8,6 @@ import QtQuick
 Singleton {
     id: root
 
-    // Backward-compat shim: mirrors sensors[0] for old UI until Task 5.
-    property string state: ""
-    property var attributes: ({})
-    property string lastUpdated: ""
-    property string status: "offline" // "ok" | "unauthorized" | "offline"
-
     readonly property string baseUrl: Config.options.homeAssistant.baseUrl
     readonly property bool enabled: Config.options.homeAssistant.enable
     readonly property string token: KeyringStorage.keyringData?.homeAssistant?.token ?? ""
@@ -58,15 +52,6 @@ Singleton {
         Sensor {}
     }
 
-    function mirrorFirstSensor() {
-        if (sensors.length === 0) {
-            root.state = ""; root.attributes = ({}); root.lastUpdated = ""; root.status = "offline";
-        } else {
-            root.state = sensors[0].state; root.attributes = sensors[0].attributes;
-            root.lastUpdated = sensors[0].lastUpdated; root.status = sensors[0].status;
-        }
-    }
-
     function syncSensors() {
         var wanted = effectiveConfigSensors();
         var keep = [];
@@ -99,7 +84,6 @@ Singleton {
             }
         }
         sensors = keep;
-        mirrorFirstSensor();
         fetchAll();
     }
 
@@ -142,7 +126,6 @@ Singleton {
             } else {
                 sensor.status = "offline";
             }
-            mirrorFirstSensor();
         };
         try {
             xhr.setRequestHeader("Authorization", "Bearer " + root.token);
@@ -156,9 +139,6 @@ Singleton {
     function fetchAll() {
         for (var i = 0; i < sensors.length; i++) fetchSensor(sensors[i]);
     }
-
-    // Shim for old popup Refresh until Task 5.
-    function fetchState() { fetchAll(); }
 
     function callService(domain, service, targetEntityId, data) {
         if (!root.enabled || !root.baseUrl) return;
@@ -177,7 +157,6 @@ Singleton {
                 for (var i = 0; i < sensors.length; i++) {
                     if (sensors[i].entityId === targetEntityId) { sensors[i].status = "offline"; break; }
                 }
-                mirrorFirstSensor();
             }
         };
         try {
