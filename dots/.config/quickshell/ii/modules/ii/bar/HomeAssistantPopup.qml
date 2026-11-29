@@ -17,6 +17,9 @@ StyledPopup {
     }
 
     onHoveredChanged: {
+        if (hovered && hoverTarget) {
+            hoverTarget.holdPopup();
+        }
         if (!hovered && hoverTarget && hoverTarget.closeArmed) {
             hoverTarget.popupOpen = false;
             hoverTarget.closeArmed = false;

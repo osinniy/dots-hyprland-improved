@@ -19,6 +19,11 @@ MouseArea {
     property bool popupOpen: false
     property bool closeArmed: false
 
+    function holdPopup() {
+        closeTimer.stop();
+        root.closeArmed = true;
+    }
+
     onClicked: {
         if (root.popupOpen) {
             root.popupOpen = false;
