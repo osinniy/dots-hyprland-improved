@@ -7,65 +7,36 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
-MouseArea {
+Item {
     id: root
+
+    required property var sensor
 
     implicitWidth: rowLayout.implicitWidth + 10 * 2
     implicitHeight: Appearance.sizes.barHeight
 
-    acceptedButtons: Qt.LeftButton
-    hoverEnabled: !Config.options.bar.tooltips.clickToShow
-    property bool popupOpen: false
-    property bool closeArmed: false
-
-    onClicked: {
-        if (root.popupOpen) {
-            root.popupOpen = false;
-            root.closeArmed = false;
-            closeTimer.stop();
-        } else {
-            root.popupOpen = true;
-            root.closeArmed = false;
-            closeTimer.restart();
-        }
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 3000
-        repeat: false
-        onTriggered: {
-            if (popup.hovered) {
-                root.closeArmed = true;
-            } else {
-                root.popupOpen = false;
-                root.closeArmed = false;
-            }
-        }
-    }
-
     property string displayText: {
-        if (HomeAssistant.status === "unauthorized") return "--";
-        if (!HomeAssistant.state || HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return "--";
-        var unit = HomeAssistant.attributes?.unit_of_measurement ?? "";
-        var value = HomeAssistant.formatValue(HomeAssistant.state);
+        if (sensor?.status === "unauthorized") return "--";
+        if (!sensor?.state || sensor?.state === "unavailable" || sensor?.state === "unknown") return "--";
+        var unit = sensor.attributes?.unit_of_measurement ?? "";
+        var value = HomeAssistant.formatValue(sensor.state, sensor.decimals);
         return unit ? (value + unit) : value;
     }
 
     property string displayIcon: {
-        if (HomeAssistant.status === "unauthorized") return "warning";
-        if (HomeAssistant.status === "offline") return "cloud_off";
-        if (HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return "cloud_off";
-        return Icons.getHomeAssistantIcon(HomeAssistant.attributes?.icon, HomeAssistant.attributes?.device_class);
+        if (sensor?.status === "unauthorized") return "warning";
+        if ((sensor?.status ?? "offline") === "offline") return "cloud_off";
+        if (sensor?.state === "unavailable" || sensor?.state === "unknown") return "cloud_off";
+        return Icons.getHomeAssistantIcon(sensor.attributes?.icon, sensor.attributes?.device_class);
     }
 
-    property bool isError: HomeAssistant.status !== "ok" || HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown"
+    property bool isError: (sensor?.status ?? "offline") !== "ok" || sensor?.state === "unavailable" || sensor?.state === "unknown"
 
     property real progressValue: {
-        var raw = parseFloat(HomeAssistant.state);
-        if (HomeAssistant.status !== "ok" || isNaN(raw)) return 0;
-        var unit = HomeAssistant.attributes?.unit_of_measurement ?? "";
-        var isPercentSensor = unit === "%" || HomeAssistant.attributes?.device_class === "battery";
+        var raw = parseFloat(sensor?.state ?? "");
+        if ((sensor?.status ?? "offline") !== "ok" || isNaN(raw)) return 0;
+        var unit = sensor.attributes?.unit_of_measurement ?? "";
+        var isPercentSensor = unit === "%" || sensor.attributes?.device_class === "battery";
         if (!isPercentSensor) return 1;
         if (raw < 0) return 0;
         if (raw > 100) return 1;
@@ -109,11 +80,5 @@ MouseArea {
             text: root.displayText
             Layout.alignment: Qt.AlignVCenter
         }
-    }
-
-    HomeAssistantPopup {
-        id: popup
-        hoverTarget: root
-        active: (hoverTarget && hoverTarget.containsMouse) || (hoverTarget && hoverTarget.popupOpen)
     }
 }

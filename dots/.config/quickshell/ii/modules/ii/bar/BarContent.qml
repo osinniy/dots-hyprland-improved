@@ -114,7 +114,7 @@ Item { // Bar content region
             active: Config.options.homeAssistant.enable
 
             sourceComponent: BarGroup {
-                HomeAssistantBar {}
+                HomeAssistantGroup {}
             }
         }
 
