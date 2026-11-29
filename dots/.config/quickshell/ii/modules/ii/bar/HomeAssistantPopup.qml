@@ -71,7 +71,7 @@ StyledPopup {
                         if (HomeAssistant.status === "offline") return Translation.tr("Offline");
                         if (HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return HomeAssistant.state;
                         var unit = HomeAssistant.attributes?.unit_of_measurement ?? "";
-                        var value = HomeAssistant.formatValue(HomeAssistant.state);
+                        var value = HomeAssistant.state;
                         return unit ? (value + unit) : value;
                     }
                 }
