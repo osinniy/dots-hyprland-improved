@@ -346,7 +346,7 @@ ContentPage {
                     onEditingFinished: {
                         if (text !== modelData.entityId) {
                             var copy = HomeAssistant.effectiveConfigSensors().slice();
-                            copy[index] = { "entityId": text, "displayName": copy[index].displayName ?? "", "decimals": copy[index].decimals ?? 1 };
+                            copy[index] = { "entityId": text, "displayName": copy[index].displayName ?? "", "decimals": copy[index].decimals ?? 1, "popupDecimals": copy[index].popupDecimals ?? -1 };
                             Config.options.homeAssistant.sensors = copy;
                         }
                     }
@@ -360,7 +360,7 @@ ContentPage {
                     onEditingFinished: {
                         if (text !== modelData.displayName) {
                             var copy = HomeAssistant.effectiveConfigSensors().slice();
-                            copy[index] = { "entityId": copy[index].entityId, "displayName": text, "decimals": copy[index].decimals ?? 1 };
+                            copy[index] = { "entityId": copy[index].entityId, "displayName": text, "decimals": copy[index].decimals ?? 1, "popupDecimals": copy[index].popupDecimals ?? -1 };
                             Config.options.homeAssistant.sensors = copy;
                         }
                     }
@@ -372,7 +372,7 @@ ContentPage {
                     ConfigSpinBox {
                         Layout.fillWidth: true
                         icon: "123"
-                        text: Translation.tr("Value decimals")
+                        text: Translation.tr("Bar decimals")
                         value: modelData.decimals
                         from: 0
                         to: 3
@@ -380,7 +380,24 @@ ContentPage {
                         onValueChanged: {
                             if (value !== modelData.decimals) {
                                 var copy = HomeAssistant.effectiveConfigSensors().slice();
-                                copy[index] = { "entityId": copy[index].entityId, "displayName": copy[index].displayName ?? "", "decimals": value };
+                                copy[index] = { "entityId": copy[index].entityId, "displayName": copy[index].displayName ?? "", "decimals": value, "popupDecimals": copy[index].popupDecimals ?? -1 };
+                                Config.options.homeAssistant.sensors = copy;
+                            }
+                        }
+                    }
+
+                    ConfigSpinBox {
+                        Layout.fillWidth: true
+                        icon: "123"
+                        text: Translation.tr("Popup decimals (-1 = raw)")
+                        value: modelData.popupDecimals ?? -1
+                        from: -1
+                        to: 3
+                        stepSize: 1
+                        onValueChanged: {
+                            if (value !== (modelData.popupDecimals ?? -1)) {
+                                var copy = HomeAssistant.effectiveConfigSensors().slice();
+                                copy[index] = { "entityId": copy[index].entityId, "displayName": copy[index].displayName ?? "", "decimals": copy[index].decimals ?? 1, "popupDecimals": value };
                                 Config.options.homeAssistant.sensors = copy;
                             }
                         }
@@ -403,7 +420,7 @@ ContentPage {
             buttonText: Translation.tr("Add sensor")
             onClicked: {
                 var copy = HomeAssistant.effectiveConfigSensors().slice();
-                copy.push({ "entityId": "", "displayName": "", "decimals": Config.options.homeAssistant.decimals ?? 1 });
+                copy.push({ "entityId": "", "displayName": "", "decimals": Config.options.homeAssistant.decimals ?? 1, "popupDecimals": -1 });
                 Config.options.homeAssistant.sensors = copy;
             }
         }

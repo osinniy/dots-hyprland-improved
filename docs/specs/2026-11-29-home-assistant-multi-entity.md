@@ -5,7 +5,7 @@ Approach: A — Sensor objects + shared popup. Extends the v1 widget in `2026-11
 
 ## Goal
 
-Show N Home Assistant sensors at once: one pill per sensor in the bar, one shared aggregated popup, per-sensor `displayName`/`decimals`, and a full Settings list editor. Migrates the single-entity widget without breaking existing `config.json`.
+Show N Home Assistant sensors at once: one pill per sensor in the bar, one shared aggregated popup, per-sensor `displayName` + bar `decimals` + popup `popupDecimals` (`-1` = raw), and a full Settings list editor. Migrates the single-entity widget without breaking existing `config.json`.
 
 ## Locked decisions
 

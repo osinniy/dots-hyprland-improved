@@ -16,6 +16,7 @@ Singleton {
         required property string entityId
         required property string displayName
         required property int decimals
+        required property int popupDecimals
         property string state: ""
         property var attributes: ({})
         property string lastUpdated: ""
@@ -34,7 +35,8 @@ Singleton {
         return [{
             "entityId": Config.options.homeAssistant.entityId,
             "displayName": Config.options.homeAssistant.displayName ?? "",
-            "decimals": Config.options.homeAssistant.decimals ?? 1
+            "decimals": Config.options.homeAssistant.decimals ?? 1,
+            "popupDecimals": -1
         }];
     }
 
@@ -67,6 +69,7 @@ Singleton {
             if (existing) {
                 existing.displayName = w.displayName ?? "";
                 existing.decimals = w.decimals ?? 1;
+                existing.popupDecimals = w.popupDecimals ?? -1;
                 if (eid === "") existing.status = "unconfigured";
                 keep.push(existing);
             } else {
@@ -74,6 +77,7 @@ Singleton {
                     "entityId": eid,
                     "displayName": w.displayName ?? "",
                     "decimals": w.decimals ?? 1,
+                    "popupDecimals": w.popupDecimals ?? -1,
                     "status": eid === "" ? "unconfigured" : "offline"
                 });
                 keep.push(created);

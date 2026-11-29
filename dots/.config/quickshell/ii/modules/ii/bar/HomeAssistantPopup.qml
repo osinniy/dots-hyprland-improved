@@ -102,7 +102,9 @@ StyledPopup {
                                     if (s.status === "offline") return Translation.tr("Offline");
                                     if (s.state === "unavailable" || s.state === "unknown") return s.state;
                                     var unit = s.attributes?.unit_of_measurement ?? "";
-                                    return unit ? (s.state + " " + unit) : s.state;
+                                    var pd = s.popupDecimals ?? -1;
+                                    var value = pd < 0 ? s.state : HomeAssistant.formatValue(s.state, pd);
+                                    return unit ? (value + " " + unit) : value;
                                 }
                             }
 
