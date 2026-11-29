@@ -16,6 +16,7 @@ Item {
     implicitHeight: Appearance.sizes.barHeight
 
     property string displayText: {
+        if ((sensor?.entityId ?? "") === "") return Translation.tr("Not configured");
         if (sensor?.status === "unauthorized") return "--";
         if (!sensor?.state || sensor?.state === "unavailable" || sensor?.state === "unknown") return "--";
         var unit = sensor.attributes?.unit_of_measurement ?? "";
@@ -24,6 +25,7 @@ Item {
     }
 
     property string displayIcon: {
+        if ((sensor?.entityId ?? "") === "") return "cloud_off";
         if (sensor?.status === "unauthorized") return "warning";
         if ((sensor?.status ?? "offline") === "offline") return "cloud_off";
         if (sensor?.state === "unavailable" || sensor?.state === "unknown") return "cloud_off";

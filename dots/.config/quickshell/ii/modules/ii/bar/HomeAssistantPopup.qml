@@ -59,7 +59,7 @@ StyledPopup {
                         }
 
                         StyledText {
-                            text: { var s = modelData ?? {}; return s.displayName?.trim() ? s.displayName : (s.attributes?.friendly_name ?? s.entityId); }
+                            text: { var s = modelData ?? {}; return s.displayName?.trim() ? s.displayName : ((s.entityId ?? "") === "" ? Translation.tr("Not configured") : (s.attributes?.friendly_name ?? s.entityId)); }
                             font {
                                 weight: Font.Medium
                                 pixelSize: Appearance.font.pixelSize.normal
@@ -85,6 +85,7 @@ StyledPopup {
                                 color: Appearance.colors.colOnSurfaceVariant
                                 text: {
                                     var s = modelData ?? {};
+                                    if ((s.entityId ?? "") === "") return Translation.tr("Not configured");
                                     if (s.status === "unauthorized") return Translation.tr("Token rejected — check Settings");
                                     if (s.status === "offline") return Translation.tr("Offline");
                                     if (s.state === "unavailable" || s.state === "unknown") return s.state;
@@ -111,6 +112,7 @@ StyledPopup {
                     }
 
                     RowLayout {
+                        visible: (modelData?.entityId ?? "") !== ""
                         Layout.alignment: Qt.AlignHCenter
                         spacing: 8
 

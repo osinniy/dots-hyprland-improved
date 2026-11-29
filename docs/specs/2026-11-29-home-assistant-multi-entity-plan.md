@@ -605,11 +605,17 @@ StyledPopup {
             anchors.centerIn: parent
             spacing: 5
 
+            RowLayout {
+                id: sensorRow
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 10
+
             Repeater {
                 model: ScriptModel { values: HomeAssistant.sensorsForModel }
                 delegate: ColumnLayout {
                     required property var modelData
-                    Layout.fillWidth: true
+                    Layout.preferredWidth: 160
+                    Layout.alignment: Qt.AlignTop
 
                     RowLayout {
                         Layout.alignment: Qt.AlignHCenter
@@ -701,6 +707,7 @@ StyledPopup {
                         }
                     }
                 }
+            }
             }
 
             RowLayout {
@@ -956,14 +963,14 @@ In `dots/.config/quickshell/ii/modules/settings/ServicesConfig.qml`, first add `
             buttonText: Translation.tr("Add sensor")
             onClicked: {
                 var copy = HomeAssistant.effectiveConfigSensors().slice();
-                copy.push({ "entityId": "sensor.example", "displayName": "", "decimals": Config.options.homeAssistant.decimals ?? 1 });
+                copy.push({ "entityId": "", "displayName": "", "decimals": Config.options.homeAssistant.decimals ?? 1 });
                 Config.options.homeAssistant.sensors = copy;
             }
         }
     }
 ```
 
-`ServicesConfig.qml` imports `qs.services`, `QtQuick`, `QtQuick.Layouts`, and `qs.modules.common.widgets` but **not** `Quickshell`. Task 6 Step 1 adds `import Quickshell` at the top (needed for `ScriptModel`). `Add sensor` always appends `sensor.example`; duplicates are silently deduped by `syncSensors()` (Settings shows them until restart) — rename duplicates per row after adding.
+`ServicesConfig.qml` imports `qs.services`, `QtQuick`, `QtQuick.Layouts`, and `qs.modules.common.widgets` but **not** `Quickshell`. Task 6 Step 1 adds `import Quickshell` at the top (needed for `ScriptModel`). `Add sensor` always appends `""` (Not configured); duplicates/empties are deduped by `syncSensors()` to one `unconfigured` Sensor — fill in the entityId per row after adding.
 
 - [ ] **Step 2: Install + restart, verify**
 

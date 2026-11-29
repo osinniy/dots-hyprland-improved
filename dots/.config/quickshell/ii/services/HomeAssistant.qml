@@ -58,20 +58,23 @@ Singleton {
         var seen = [];
         for (var i = 0; i < wanted.length; i++) {
             var w = wanted[i];
-            var eid = (w && w.entityId) ? String(w.entityId) : "";
-            if (!eid || seen.indexOf(eid) !== -1) continue;
+            var eidRaw = (w && w.entityId !== undefined && w.entityId !== null) ? String(w.entityId).trim() : "";
+            var eid = (eidRaw === "" || eidRaw === "sensor.example") ? "" : eidRaw;
+            if (seen.indexOf(eid) !== -1) continue;
             seen.push(eid);
             var existing = null;
             for (var j = 0; j < sensors.length; j++) if (sensors[j].entityId === eid) { existing = sensors[j]; break; }
             if (existing) {
                 existing.displayName = w.displayName ?? "";
                 existing.decimals = w.decimals ?? 1;
+                if (eid === "") existing.status = "unconfigured";
                 keep.push(existing);
             } else {
                 var created = sensorComponent.createObject(root, {
                     "entityId": eid,
                     "displayName": w.displayName ?? "",
-                    "decimals": w.decimals ?? 1
+                    "decimals": w.decimals ?? 1,
+                    "status": eid === "" ? "unconfigured" : "offline"
                 });
                 keep.push(created);
             }
@@ -88,6 +91,7 @@ Singleton {
     }
 
     function fetchSensor(sensor) {
+        if (!sensor.entityId) { sensor.status = "unconfigured"; return; }
         if (!root.enabled) return;
         if (!KeyringStorage.loaded) return;
         if (!root.token) return;

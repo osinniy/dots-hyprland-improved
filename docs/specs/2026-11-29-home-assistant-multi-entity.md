@@ -116,7 +116,7 @@ Root changes `MouseArea` → `Item` (group `MouseArea` handles hover/click). Dec
 Single `StyledPopup`; `hovered` + `onHoveredChanged` close logic unchanged (now bound to the group's `closeArmed`). Per-open-button hover is tracked with `overOpenCount` (reset on `!active`). Content: `Repeater` over `HomeAssistant.sensorsForModel`; each card row shows:
 
 1. icon (`Icons.getHomeAssistantIcon(sensor.attributes…)`), name (`sensor.displayName.trim() ? … : sensor.attributes?.friendly_name ?? sensor.entityId`),
-2. value card: raw `sensor.state + unit` (no decimals), or per-sensor `Token rejected — check Settings` / `Offline` / raw `unavailable`/`unknown` with v1 precedence (`unauthorized` → `offline` → `unavailable`/`unknown`),
+2. value card: `Not configured` for empty/`sensor.example` entityId (bar pill also reads `Not configured`, `Open in HA` hidden), else raw `sensor.state + unit` (no decimals), or per-sensor `Token rejected — check Settings` / `Offline` / raw `unavailable`/`unknown` with v1 precedence (`unauthorized` → `offline` → `unavailable`/`unknown`),
 3. `Last updated HH:MM:SS` from `sensor.lastUpdated` (empty on `NaN`),
 4. `Open in HA` button for that sensor (`{baseUrl}/history?entity_id={sensor.entityId}`, then closes the group's popup).
 
@@ -124,7 +124,7 @@ Footer: **one** `Refresh` button → `HomeAssistant.fetchAll()`. Both buttons ke
 
 ## Settings: `ServicesConfig.qml`
 
-HA section keeps `enable` switch, `baseUrl`, `token`, `fetchInterval` as-is. The single `entityId`/`displayName`/`decimals` controls become a `Repeater` over the effective sensor list (`HomeAssistant.effectiveConfigSensors()`): one row per sensor with entity-id text field, display-name text field, `ConfigSpinBox` decimals (0–3), and a delete button; plus an `Add sensor` button that appends `{entityId: "sensor.example", displayName: "", decimals: Config…decimals}`. Every add/edit/remove writes the whole edited copy back into `Config.options.homeAssistant.sensors` (push/filter idiom) so `Repeater` and `FileView` debounce persist them. No new widget file; the editor is inline in the section.
+HA section keeps `enable` switch, `baseUrl`, `token`, `fetchInterval` as-is. The single `entityId`/`displayName`/`decimals` controls become a `Repeater` over the effective sensor list (`HomeAssistant.effectiveConfigSensors()`): one row per sensor with entity-id text field, display-name text field, `ConfigSpinBox` decimals (0–3), and a delete button; plus an `Add sensor` button that appends `{entityId: "", displayName: "", decimals: Config…decimals}` (empty = "Not configured"). Every add/edit/remove writes the whole edited copy back into `Config.options.homeAssistant.sensors` (push/filter idiom) so `Repeater` and `FileView` debounce persist them. No new widget file; the editor is inline in the section.
 
 ## Error handling
 
@@ -132,6 +132,7 @@ HA section keeps `enable` switch, `baseUrl`, `token`, `fetchInterval` as-is. The
 |---|---|---|---|
 | `200` + numeric state | `ok` | formatted value + icon | raw value + unit, time, Open button |
 | `200` + `unavailable`/`unknown` | `ok` | `--`, `cloud_off`, muted, progress 0 | raw state string |
+| empty / `sensor.example` entityId | `unconfigured` (no fetch) | `Not configured`, `cloud_off`, muted | `Not configured`, no Open button |
 | `401` (bad token) | `unauthorized` | `warning`, `--` | `Token rejected — check Settings` |
 | network/other HTTP | `offline` (that sensor; others unchanged) | last value dimmed + `cloud_off` (`--` if no value) | `Offline` |
 | JSON parse error | unchanged | unchanged | unchanged (console error, next tick) |

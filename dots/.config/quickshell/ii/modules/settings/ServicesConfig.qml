@@ -403,7 +403,7 @@ ContentPage {
             buttonText: Translation.tr("Add sensor")
             onClicked: {
                 var copy = HomeAssistant.effectiveConfigSensors().slice();
-                copy.push({ "entityId": "sensor.example", "displayName": "", "decimals": Config.options.homeAssistant.decimals ?? 1 });
+                copy.push({ "entityId": "", "displayName": "", "decimals": Config.options.homeAssistant.decimals ?? 1 });
                 Config.options.homeAssistant.sensors = copy;
             }
         }
