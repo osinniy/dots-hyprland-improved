@@ -366,7 +366,7 @@ ContentPage {
                     }
                 }
 
-                RowLayout {
+                ColumnLayout {
                     Layout.fillWidth: true
 
                     ConfigSpinBox {
@@ -404,6 +404,7 @@ ContentPage {
                     }
 
                     RippleButton {
+                        Layout.alignment: Qt.AlignLeft
                         buttonText: Translation.tr("Remove")
                         enabled: HomeAssistant.effectiveConfigSensors().length > 1
                         onClicked: {
