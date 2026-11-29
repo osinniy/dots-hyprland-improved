@@ -75,7 +75,7 @@ component Sensor: QtObject {
 property list<Sensor> sensors
 ```
 
-- `syncSensors()`: diff `Config` effective list against `sensors` — create `Sensor` via `Component.createObject` for new `entityId`s, remove missing ones (with `triggerListChange()` reassign-slice so `Repeater` rebinds). Called on `Component.onCompleted` and when the config list changes.
+- `syncSensors()`: diff `Config` effective list against `sensors` — create `Sensor` via `Component.createObject` for new `entityId`s, remove missing ones (reassignment rebinds `Repeater` via `sensorsForModel`). Called on `Component.onCompleted` and when the config list changes.
 - `fetchAll()`: calls `fetchSensor(sensor)` for each sensor. `fetchSensor` keeps the v1 guards (`enabled`, keyring loaded, token, `baseUrl`/`entityId`), aborts only that sensor's `currentRequest`, then `GET {baseUrl}/api/states/{entityId}` with bearer headers. On `200`: `state`/`attributes`/`lastUpdated`/`status="ok"` on that sensor. On `401`: `status="unauthorized"` on that sensor (shared token → effectively all sensors; each sensor records it independently). Other/network: that sensor `status="offline"`, last value kept.
 - `Timer` (`fetchInterval*1000`, `running: enabled`, `triggeredOnStart`) calls `fetchAll()`; Keyring `onLoadedChanged`/`onDataChanged` also call `fetchAll()`. At most one in-flight request per sensor.
 - `formatValue(raw: string, decimals: int)`: `parseFloat` → `toFixed(clamp(decimals,0,3))`, passthrough on `NaN`. Bar passes `sensor.decimals`; popup uses raw `state` directly.
@@ -133,7 +133,7 @@ HA section keeps `enable` switch, `baseUrl`, `token`, `fetchInterval` as-is. The
 | `200` + numeric state | `ok` | formatted value + icon | raw value + unit, time, Open button |
 | `200` + `unavailable`/`unknown` | `ok` | `--`, `cloud_off`, muted, progress 0 | raw state string |
 | `401` (bad token) | `unauthorized` | `warning`, `--` | `Token rejected — check Settings` |
-| network/other HTTP | `offline` (that sensor; others unchanged) | `cloud_off`, `--` | `Offline` |
+| network/other HTTP | `offline` (that sensor; others unchanged) | last value dimmed + `cloud_off` (`--` if no value) | `Offline` |
 | JSON parse error | unchanged | unchanged | unchanged (console error, next tick) |
 
 Failures stay visible per pill/card; no global offline state.

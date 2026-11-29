@@ -87,10 +87,6 @@ Singleton {
         fetchAll();
     }
 
-    function triggerListChange() {
-        sensors = sensors.slice(0);
-    }
-
     function fetchSensor(sensor) {
         if (!root.enabled) return;
         if (!KeyringStorage.loaded) return;
