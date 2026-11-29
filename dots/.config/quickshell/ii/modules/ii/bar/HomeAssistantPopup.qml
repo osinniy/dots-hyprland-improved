@@ -37,7 +37,7 @@ StyledPopup {
             RowLayout {
                 id: sensorRow
                 Layout.alignment: Qt.AlignHCenter
-                spacing: 10
+                spacing: 6
 
             Repeater {
                 model: ScriptModel { values: HomeAssistant.sensorsForModel }
@@ -47,11 +47,7 @@ StyledPopup {
                     Layout.alignment: Qt.AlignTop
 
                     RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 40
-                        Layout.minimumHeight: 40
-                        Layout.maximumHeight: 40
-                        Layout.alignment: Qt.AlignTop
+                        Layout.alignment: Qt.AlignHCenter
                         spacing: 6
 
                         MaterialSymbol {
@@ -64,19 +60,17 @@ StyledPopup {
                         }
 
                         StyledText {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 0
+                            Layout.preferredWidth: 132
+                            wrapMode: Text.Wrap
+                            horizontalAlignment: Text.AlignCenter
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                             text: { var s = modelData ?? {}; return s.displayName?.trim() ? s.displayName : ((s.entityId ?? "") === "" ? Translation.tr("Not configured") : (s.attributes?.friendly_name ?? s.entityId)); }
                             font {
                                 weight: Font.Medium
                                 pixelSize: Appearance.font.pixelSize.normal
                             }
                             color: Appearance.colors.colOnSurfaceVariant
-                            wrapMode: Text.Wrap
-                            horizontalAlignment: Text.AlignCenter
-                            verticalAlignment: Text.AlignVCenter
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
                         }
                     }
 
@@ -94,8 +88,7 @@ StyledPopup {
 
                             StyledText {
                                 Layout.fillWidth: true
-                                Layout.preferredWidth: 0
-                                wrapMode: Text.Wrap
+                                wrapMode: Text.WrapAnywhere
                                 horizontalAlignment: Text.AlignCenter
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
@@ -114,8 +107,7 @@ StyledPopup {
 
                             StyledText {
                                 Layout.fillWidth: true
-                                Layout.preferredWidth: 0
-                                wrapMode: Text.Wrap
+                                wrapMode: Text.WrapAnywhere
                                 horizontalAlignment: Text.AlignCenter
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
