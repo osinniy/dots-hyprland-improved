@@ -9,7 +9,12 @@ import QtQuick.Layouts
 StyledPopup {
     id: root
 
-    property bool hovered: hoverArea.containsMouse || refreshBtn.hovered || openBtn.hovered
+    property int overOpenCount: 0
+    property bool hovered: hoverArea.containsMouse || refreshBtn.hovered || overOpenCount > 0
+
+    onActiveChanged: {
+        if (!active) overOpenCount = 0;
+    }
 
     onHoveredChanged: {
         if (!hovered && hoverTarget && hoverTarget.closeArmed) {
@@ -29,99 +34,117 @@ StyledPopup {
             anchors.centerIn: parent
             spacing: 5
 
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 6
+            Repeater {
+                model: ScriptModel { values: HomeAssistant.sensorsForModel }
+                delegate: ColumnLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
 
-            MaterialSymbol {
-                fill: 0
-                font.weight: Font.Medium
-                text: Icons.getHomeAssistantIcon(HomeAssistant.attributes?.icon, HomeAssistant.attributes?.device_class)
-                iconSize: Appearance.font.pixelSize.large
-                color: Appearance.colors.colOnSurfaceVariant
-            }
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 6
 
-            StyledText {
-                text: Config.options.homeAssistant.displayName?.trim() ? Config.options.homeAssistant.displayName : (HomeAssistant.attributes?.friendly_name ?? Config.options.homeAssistant.entityId)
-                font {
-                    weight: Font.Medium
-                    pixelSize: Appearance.font.pixelSize.normal
-                }
-                color: Appearance.colors.colOnSurfaceVariant
-            }
-        }
+                        MaterialSymbol {
+                            fill: 0
+                            font.weight: Font.Medium
+                            text: { var s = modelData ?? {}; return Icons.getHomeAssistantIcon(s.attributes?.icon, s.attributes?.device_class); }
+                            iconSize: Appearance.font.pixelSize.large
+                            color: Appearance.colors.colOnSurfaceVariant
+                        }
 
-        Rectangle {
-            Layout.fillWidth: true
-            radius: Appearance.rounding.small
-            color: Appearance.colors.colSurfaceContainerHigh
-            implicitHeight: inner.implicitHeight + 14 * 2
+                        StyledText {
+                            text: { var s = modelData ?? {}; return s.displayName?.trim() ? s.displayName : (s.attributes?.friendly_name ?? s.entityId); }
+                            font {
+                                weight: Font.Medium
+                                pixelSize: Appearance.font.pixelSize.normal
+                            }
+                            color: Appearance.colors.colOnSurfaceVariant
+                        }
+                    }
 
-            ColumnLayout {
-                id: inner
-                anchors.centerIn: parent
-                spacing: 2
+                    Rectangle {
+                        Layout.fillWidth: true
+                        radius: Appearance.rounding.small
+                        color: Appearance.colors.colSurfaceContainerHigh
+                        implicitHeight: inner.implicitHeight + 14 * 2
 
-                StyledText {
-                    Layout.alignment: Qt.AlignHCenter
-                    font.pixelSize: Appearance.font.pixelSize.small
-                    color: Appearance.colors.colOnSurfaceVariant
-                    text: {
-                        if (HomeAssistant.status === "unauthorized") return Translation.tr("Token rejected — check Settings");
-                        if (HomeAssistant.status === "offline") return Translation.tr("Offline");
-                        if (HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return HomeAssistant.state;
-                        var unit = HomeAssistant.attributes?.unit_of_measurement ?? "";
-                        var value = HomeAssistant.state;
-                        return unit ? (value + unit) : value;
+                        ColumnLayout {
+                            id: inner
+                            anchors.centerIn: parent
+                            spacing: 4
+
+                            StyledText {
+                                Layout.alignment: Qt.AlignHCenter
+                                font.pixelSize: Appearance.font.pixelSize.small
+                                color: Appearance.colors.colOnSurfaceVariant
+                                text: {
+                                    var s = modelData ?? {};
+                                    if (s.status === "unauthorized") return Translation.tr("Token rejected — check Settings");
+                                    if (s.status === "offline") return Translation.tr("Offline");
+                                    if (s.state === "unavailable" || s.state === "unknown") return s.state;
+                                    var unit = s.attributes?.unit_of_measurement ?? "";
+                                    return unit ? (s.state + unit) : s.state;
+                                }
+                            }
+
+                            StyledText {
+                                Layout.alignment: Qt.AlignHCenter
+                                font.pixelSize: Appearance.font.pixelSize.smaller
+                                color: Appearance.colors.colOnSurfaceVariant
+                                text: {
+                                    var s = modelData ?? {};
+                                    var d = new Date(s.lastUpdated);
+                                    if (isNaN(d)) return "";
+                                    var hh = String(d.getHours()).padStart(2, "0");
+                                    var mm = String(d.getMinutes()).padStart(2, "0");
+                                    var ss = String(d.getSeconds()).padStart(2, "0");
+                                    return Translation.tr("Last updated: %1:%2:%3").arg(hh).arg(mm).arg(ss);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 8
+
+                        RippleButton {
+                            id: openBtn
+                            buttonText: Translation.tr("Open in HA")
+                            colBackground: Appearance.colors.colSurfaceContainerHigh
+                            colBackgroundHover: Appearance.colors.colSecondaryContainerHover
+                            colRipple: Appearance.colors.colSecondaryContainerActive
+                            onHoveredChanged: {
+                                root.overOpenCount += hovered ? 1 : -1;
+                                if (root.overOpenCount < 0) root.overOpenCount = 0;
+                            }
+                            onClicked: {
+                                var s = modelData;
+                                var baseUrl = Config.options.homeAssistant.baseUrl.replace(/\/$/, "");
+                                Quickshell.execDetached(["xdg-open", baseUrl + "/history?entity_id=" + encodeURIComponent(s.entityId)]);
+                                if (hoverTarget) {
+                                    hoverTarget.popupOpen = false;
+                                    hoverTarget.closeArmed = false;
+                                }
+                            }
+                        }
                     }
                 }
+            }
 
-                StyledText {
-                    Layout.alignment: Qt.AlignHCenter
-                    font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colOnSurfaceVariant
-                    text: {
-                        var d = new Date(HomeAssistant.lastUpdated);
-                        if (isNaN(d)) return "";
-                        var hh = String(d.getHours()).padStart(2, "0");
-                        var mm = String(d.getMinutes()).padStart(2, "0");
-                        var ss = String(d.getSeconds()).padStart(2, "0");
-                        return Translation.tr("Last updated: %1:%2:%3").arg(hh).arg(mm).arg(ss);
-                    }
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 8
+
+                RippleButton {
+                    id: refreshBtn
+                    buttonText: Translation.tr("Refresh")
+                    colBackground: Appearance.colors.colSurfaceContainerHigh
+                    colBackgroundHover: Appearance.colors.colSecondaryContainerHover
+                    colRipple: Appearance.colors.colSecondaryContainerActive
+                    onClicked: HomeAssistant.fetchAll()
                 }
             }
-        }
-
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 8
-
-            RippleButton {
-                id: refreshBtn
-                buttonText: Translation.tr("Refresh")
-                colBackground: Appearance.colors.colSurfaceContainerHigh
-                colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-                colRipple: Appearance.colors.colSecondaryContainerActive
-                onClicked: HomeAssistant.fetchState()
-            }
-
-            RippleButton {
-                id: openBtn
-                buttonText: Translation.tr("Open in HA")
-                colBackground: Appearance.colors.colSurfaceContainerHigh
-                colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-                colRipple: Appearance.colors.colSecondaryContainerActive
-                onClicked: {
-                    var baseUrl = Config.options.homeAssistant.baseUrl.replace(/\/$/, "");
-                    var entityId = Config.options.homeAssistant.entityId;
-                    Quickshell.execDetached(["xdg-open", baseUrl + "/history?entity_id=" + encodeURIComponent(entityId)]);
-                    if (hoverTarget) {
-                        hoverTarget.popupOpen = false;
-                        hoverTarget.closeArmed = false;
-                    }
-                }
-            }
-        }
         }
 
         MouseArea {
