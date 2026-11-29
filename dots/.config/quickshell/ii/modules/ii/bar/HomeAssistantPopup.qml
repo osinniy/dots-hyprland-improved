@@ -43,28 +43,40 @@ StyledPopup {
                 model: ScriptModel { values: HomeAssistant.sensorsForModel }
                 delegate: ColumnLayout {
                     required property var modelData
-                    Layout.minimumWidth: 180
+                    Layout.preferredWidth: 180
                     Layout.alignment: Qt.AlignTop
 
                     RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 40
+                        Layout.minimumHeight: 40
+                        Layout.maximumHeight: 40
+                        Layout.alignment: Qt.AlignTop
                         spacing: 6
 
                         MaterialSymbol {
                             fill: 0
                             font.weight: Font.Medium
+                            Layout.alignment: Qt.AlignVCenter
                             text: { var s = modelData ?? {}; return Icons.getHomeAssistantIcon(s.attributes?.icon, s.attributes?.device_class); }
                             iconSize: Appearance.font.pixelSize.large
                             color: Appearance.colors.colOnSurfaceVariant
                         }
 
                         StyledText {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 0
                             text: { var s = modelData ?? {}; return s.displayName?.trim() ? s.displayName : ((s.entityId ?? "") === "" ? Translation.tr("Not configured") : (s.attributes?.friendly_name ?? s.entityId)); }
                             font {
                                 weight: Font.Medium
                                 pixelSize: Appearance.font.pixelSize.normal
                             }
                             color: Appearance.colors.colOnSurfaceVariant
+                            wrapMode: Text.Wrap
+                            horizontalAlignment: Text.AlignCenter
+                            verticalAlignment: Text.AlignVCenter
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                         }
                     }
 
@@ -77,10 +89,16 @@ StyledPopup {
                         ColumnLayout {
                             id: inner
                             anchors.centerIn: parent
+                            width: parent.width - 12
                             spacing: 4
 
                             StyledText {
-                                Layout.alignment: Qt.AlignHCenter
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 0
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: Text.AlignCenter
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
                                 font.pixelSize: Appearance.font.pixelSize.small
                                 color: Appearance.colors.colOnSurfaceVariant
                                 text: {
@@ -95,7 +113,12 @@ StyledPopup {
                             }
 
                             StyledText {
-                                Layout.alignment: Qt.AlignHCenter
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 0
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: Text.AlignCenter
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
                                 font.pixelSize: Appearance.font.pixelSize.smaller
                                 color: Appearance.colors.colOnSurfaceVariant
                                 text: {
