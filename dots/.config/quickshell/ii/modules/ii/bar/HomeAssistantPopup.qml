@@ -72,7 +72,7 @@ StyledPopup {
                         if (HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return HomeAssistant.state;
                         var unit = HomeAssistant.attributes?.unit_of_measurement ?? "";
                         var value = HomeAssistant.formatValue(HomeAssistant.state);
-                        return unit ? (value + " " + unit) : value;
+                        return unit ? (value + unit) : value;
                     }
                 }
 

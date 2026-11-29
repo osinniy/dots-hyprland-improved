@@ -49,7 +49,7 @@ MouseArea {
         if (!HomeAssistant.state || HomeAssistant.state === "unavailable" || HomeAssistant.state === "unknown") return "--";
         var unit = HomeAssistant.attributes?.unit_of_measurement ?? "";
         var value = HomeAssistant.formatValue(HomeAssistant.state);
-        return unit ? (value + " " + unit) : value;
+        return unit ? (value + unit) : value;
     }
 
     property string displayIcon: {
