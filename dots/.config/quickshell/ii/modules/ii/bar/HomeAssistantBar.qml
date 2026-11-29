@@ -12,7 +12,7 @@ Item {
 
     required property var sensor
 
-    implicitWidth: rowLayout.implicitWidth + 10 * 2
+    implicitWidth: rowLayout.implicitWidth
     implicitHeight: Appearance.sizes.barHeight
 
     property string displayText: {
