@@ -43,7 +43,7 @@ StyledPopup {
                 model: ScriptModel { values: HomeAssistant.sensorsForModel }
                 delegate: ColumnLayout {
                     required property var modelData
-                    Layout.preferredWidth: 160
+                    Layout.minimumWidth: 180
                     Layout.alignment: Qt.AlignTop
 
                     RowLayout {
