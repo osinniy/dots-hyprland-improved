@@ -34,11 +34,17 @@ StyledPopup {
             anchors.centerIn: parent
             spacing: 5
 
+            RowLayout {
+                id: sensorRow
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 10
+
             Repeater {
                 model: ScriptModel { values: HomeAssistant.sensorsForModel }
                 delegate: ColumnLayout {
                     required property var modelData
-                    Layout.fillWidth: true
+                    Layout.preferredWidth: 160
+                    Layout.alignment: Qt.AlignTop
 
                     RowLayout {
                         Layout.alignment: Qt.AlignHCenter
@@ -130,6 +136,7 @@ StyledPopup {
                         }
                     }
                 }
+            }
             }
 
             RowLayout {
