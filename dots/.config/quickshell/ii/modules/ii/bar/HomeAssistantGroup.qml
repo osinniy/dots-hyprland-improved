@@ -38,7 +38,7 @@ MouseArea {
 
     Timer {
         id: closeTimer
-        interval: 3000
+        interval: 2000
         repeat: false
         onTriggered: {
             if (popup.hovered) {
