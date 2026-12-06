@@ -53,6 +53,7 @@ Singleton {
 
     function formatValue(raw: string, decimals: var): string {
         var d = (decimals === undefined || decimals === null) ? 1 : decimals;
+        if (isNaN(d)) d = 1;
         if (d < 0) d = 0;
         if (d > 3) d = 3;
         var n = parseFloat(raw);
@@ -119,7 +120,6 @@ Singleton {
         if (!isLiveSensor(sensor)) { fetchNext(); return; }
         if (!sensor.entityId) { sensor.status = "unconfigured"; fetchNext(); return; }
         if (!root.enabled || !KeyringStorage.loaded || !root.token || !root.baseUrl) { fetchNext(); return; }
-        console.info("[HA] fetchSensor entity=" + sensor.entityId + " tokenLen=" + root.token.length);
 
         if (sensor.currentRequest && sensor.currentRequest.readyState !== XMLHttpRequest.DONE) {
             var previous = sensor.currentRequest;
@@ -234,11 +234,17 @@ Singleton {
         xhr.open("POST", base + "/api/services/" + domain + "/" + service);
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== XMLHttpRequest.DONE) return;
-            if (xhr.status !== 200) {
+            if (xhr.status === 401) {
+                for (var i = 0; i < sensors.length; i++) {
+                    if (sensors[i].entityId === targetEntityId) { sensors[i].status = "unauthorized"; break; }
+                }
+            } else if (xhr.status === 0 || (xhr.status >= 500 && xhr.status < 600)) {
                 for (var i = 0; i < sensors.length; i++) {
                     if (sensors[i].entityId === targetEntityId) { sensors[i].status = "offline"; break; }
                 }
             }
+            // 4xx client errors (validation etc.) leave sensor state alone;
+            // marking "offline" would misdirect debugging.
         };
         try {
             xhr.setRequestHeader("Authorization", "Bearer " + root.token);

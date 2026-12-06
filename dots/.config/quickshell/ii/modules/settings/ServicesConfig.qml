@@ -310,7 +310,9 @@ ContentPage {
             placeholderText: Translation.tr("Long-lived access token")
             echoMode: TextInput.Password
             text: KeyringStorage.keyringData?.homeAssistant?.token ?? ""
-            onTextChanged: {
+            // Commit on focus loss/Enter only: per-keystroke writes spawn a
+            // `secret-tool store` process and trigger a fetch per keystroke.
+            onEditingFinished: {
                 var stored = KeyringStorage.keyringData?.homeAssistant?.token ?? "";
                 var next = text.trim();
                 if (next !== stored) {
@@ -329,6 +331,14 @@ ContentPage {
             onValueChanged: {
                 Config.options.homeAssistant.fetchInterval = value;
             }
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colOnSurfaceVariant
+            text: Translation.tr("Up to 3–4 sensors recommended (popup wraps after 4). Once the sensors list below is non-empty, legacy Entity ID fields in config.json are ignored. Rows with an empty Entity ID collapse into a single 'Not configured' pill.")
         }
 
         Repeater {

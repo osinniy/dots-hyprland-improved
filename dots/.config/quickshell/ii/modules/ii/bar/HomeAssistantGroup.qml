@@ -18,6 +18,13 @@ MouseArea {
     hoverEnabled: !Config.options.bar.tooltips.clickToShow
     property bool popupOpen: false
     property bool closeArmed: false
+    // True while the close grace timer runs; keeps the popup alive across
+    // the gap between bar pill and popup so hover users can reach buttons.
+    readonly property bool hoverGrace: closeTimer.running
+
+    onContainsMouseChanged: {
+        if (!containsMouse && !popupOpen && !closeArmed) closeTimer.restart();
+    }
 
     function holdPopup() {
         closeTimer.stop();
@@ -68,6 +75,6 @@ MouseArea {
     HomeAssistantPopup {
         id: popup
         hoverTarget: root
-        active: (hoverTarget && hoverTarget.containsMouse) || (hoverTarget && hoverTarget.popupOpen)
+        active: (hoverTarget && hoverTarget.containsMouse) || (hoverTarget && hoverTarget.popupOpen) || (hoverTarget && hoverTarget.closeArmed) || (hoverTarget && hoverTarget.hoverGrace)
     }
 }

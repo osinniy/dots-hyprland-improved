@@ -12,7 +12,7 @@ Show N Home Assistant sensors at once: one pill per sensor in the bar, one share
 - Bar: one pill per sensor (`Repeater` in `BarContent` group), following the `SysTray` pill pattern.
 - Popup: single shared aggregated popup (following `Resources.qml` → one `ResourcesPopup` for many pills), with **one** `Refresh` button calling `fetchAll()`, **one** `Last updated HH:MM:SS` line per sensor, **one** `Open in HA` button per sensor.
 - Settings: full list editor (`entityId` / `displayName` / `decimals` rows + add/remove) in `ServicesConfig`.
-- Preserved v1 rules: bar value uses `formatValue(state, sensor.decimals)` with `value+unit` (no space); popup value uses raw `state` + `unit` (no decimals); `ClippedFilledCircularProgress` dot hidden at 0% (`c60f934a`); error glyphs below.
+- Preserved v1 rules: bar value uses `formatValue(state, sensor.decimals)` with `value+unit` (no space); popup value uses `popupDecimals` (`-1` = raw `state`) + `unit`; `ClippedFilledCircularProgress` dot hidden at 0% (`c60f934a`); error glyphs below.
 
 ## Non-goals
 
@@ -25,7 +25,7 @@ Show N Home Assistant sensors at once: one pill per sensor in the bar, one share
 ## Files to create / modify
 
 Create:
-- `dots/.config/quickshell/ii/modules/ii/bar/HomeAssistantGroup.qml` — group `MouseArea` owning `popupOpen` / `closeArmed` / 3 s timer, `Repeater` of pills, and the single `HomeAssistantPopup` child (Resources pattern). Pill visual logic stays in `HomeAssistantBar.qml`.
+- `dots/.config/quickshell/ii/modules/ii/bar/HomeAssistantGroup.qml` — group `MouseArea` owning `popupOpen` / `closeArmed` / 2 s close-grace timer, `Repeater` of pills, and the single `HomeAssistantPopup` child (Resources pattern). Pill visual logic stays in `HomeAssistantBar.qml`.
 
 Modify:
 - `dots/.config/quickshell/ii/services/HomeAssistant.qml`
@@ -76,10 +76,10 @@ property list<Sensor> sensors
 ```
 
 - `syncSensors()`: diff `Config` effective list against `sensors` — create `Sensor` via `Component.createObject` for new `entityId`s, remove missing ones (reassignment rebinds `Repeater` via `sensorsForModel`). Called on `Component.onCompleted` and when the config list changes.
-- `fetchAll()`: calls `fetchSensor(sensor)` for each sensor. `fetchSensor` keeps the v1 guards (`enabled`, keyring loaded, token, `baseUrl`/`entityId`), aborts only that sensor's `currentRequest`, then `GET {baseUrl}/api/states/{entityId}` with bearer headers. On `200`: `state`/`attributes`/`lastUpdated`/`status="ok"` on that sensor. On `401`: `status="unauthorized"` on that sensor (shared token → effectively all sensors; each sensor records it independently). Other/network: that sensor `status="offline"`, last value kept.
+- `fetchAll()` / `fetchSensor(sensor)`: serialized queue (one `XMLHttpRequest` in flight at a time, 10 s watchdog, `fetchQueued` coalescing) so parallel Qt XHR races cannot leave sensors stuck. `fetchSensor` keeps the v1 guards (`enabled`, keyring loaded, token, `baseUrl`/`entityId`), aborts only that sensor's `currentRequest`, then `GET {baseUrl}/api/states/{entityId}` with bearer headers. On `200`: `state`/`attributes`/`lastUpdated`/`status="ok"` on that sensor. On `401`: `status="unauthorized"` on that sensor (shared token → effectively all sensors; each sensor records it independently). On network failure (`status 0`) or other HTTP: that sensor `status="offline"`, last value kept.
 - `Timer` (`fetchInterval*1000`, `running: enabled`, `triggeredOnStart`) calls `fetchAll()`; Keyring `onLoadedChanged`/`onDataChanged` also call `fetchAll()`. At most one in-flight request per sensor.
-- `formatValue(raw: string, decimals: int)`: `parseFloat` → `toFixed(clamp(decimals,0,3))`, passthrough on `NaN`. Bar passes `sensor.decimals`; popup uses raw `state` directly.
-- `callService(domain, service, targetEntityId, data)` unchanged.
+- `formatValue(raw: string, decimals: int)`: `parseFloat` → `toFixed(clamp(decimals,0,3))`, passthrough on `NaN`, `NaN` decimals fall back to 1. Bar passes `sensor.decimals`; popup passes `sensor.popupDecimals` (`-1` = raw `state`).
+- `callService(domain, service, targetEntityId, data)`: unused by UI; on `401` marks that sensor `unauthorized`, on network failure/`5xx` marks `offline`; `4xx` client errors leave sensor state unchanged.
 
 ## UI: bar pills + shared popup
 
@@ -89,7 +89,7 @@ Replace the single `Loader { HomeAssistantBar {} }` with `Loader { active: enabl
 
 ### `HomeAssistantGroup.qml` (new)
 
-`MouseArea { hoverEnabled: !Config.options.bar.tooltips.clickToShow }` owning `popupOpen`, `closeArmed`, and the existing 3 s `closeTimer` (moved from `HomeAssistantBar.qml`). Contains a `RowLayout`/`Row` with:
+`MouseArea { hoverEnabled: !Config.options.bar.tooltips.clickToShow }` owning `popupOpen`, `closeArmed`, and the 2 s `closeTimer` close-grace (moved from `HomeAssistantBar.qml`). Leaving the bar while hover-open restarts the grace timer so the cursor can cross the bar→popup gap; entering the popup calls `holdPopup()` (stops timer, sets `closeArmed`). Contains a `RowLayout`/`Row` with:
 
 ```qml
 Repeater {
@@ -101,7 +101,7 @@ Repeater {
 }
 ```
 
-plus one `HomeAssistantPopup { hoverTarget: root; active: (hoverTarget && hoverTarget.containsMouse) || (hoverTarget && hoverTarget.popupOpen) }` (same `active` override as v1). Click toggles `popupOpen` for the whole group. One popup open at a time is intrinsic (single child).
+plus one `HomeAssistantPopup { hoverTarget: root; active: (hoverTarget && hoverTarget.containsMouse) || (hoverTarget && hoverTarget.popupOpen) || (hoverTarget && hoverTarget.closeArmed) || (hoverTarget && hoverTarget.hoverGrace) }` where `hoverGrace` is `closeTimer.running`. Click toggles `popupOpen` (pin) for the whole group. One popup open at a time is intrinsic (single child).
 
 ### `HomeAssistantBar.qml` (pill)
 
@@ -113,24 +113,24 @@ Root changes `MouseArea` → `Item` (group `MouseArea` handles hover/click). Dec
 
 ### `HomeAssistantPopup.qml` (aggregated)
 
-Single `StyledPopup`; `hovered` + `onHoveredChanged` close logic unchanged (now bound to the group's `closeArmed`). Per-open-button hover is tracked with `overOpenCount` (reset on `!active`). Content: `Repeater` over `HomeAssistant.sensorsForModel`; each card row shows:
+Single `StyledPopup`; `hovered` + `onHoveredChanged` close logic unchanged (now bound to the group's `closeArmed`). Per-open-button hover is tracked with `overOpenCount` (reset on `!active`). Content: `Flow` (wraps after 4 cards per line, 180 px cards) with a `Repeater` over `HomeAssistant.sensorsForModel`; each card row shows:
 
 1. icon (`Icons.getHomeAssistantIcon(sensor.attributes…)`), name (`sensor.displayName.trim() ? … : sensor.attributes?.friendly_name ?? sensor.entityId`),
-2. value card: `Not configured` for empty/`sensor.example` entityId (bar pill also reads `Not configured`, `Open in HA` hidden), else raw `sensor.state + unit` (no decimals), or per-sensor `Token rejected — check Settings` / `Offline` / raw `unavailable`/`unknown` with v1 precedence (`unauthorized` → `offline` → `unavailable`/`unknown`),
+2. value card: `Not configured` for empty/`sensor.example` entityId (bar pill also reads `Not configured`, `Open in HA` hidden), else `popupDecimals` (`-1` = raw `state`) + `unit`, or per-sensor `Token rejected — check Settings` / `Offline` / raw `unavailable`/`unknown` with v1 precedence (`unauthorized` → `offline` → `unavailable`/`unknown`),
 3. `Last updated HH:MM:SS` from `sensor.lastUpdated` (empty on `NaN`),
-4. `Open in HA` button for that sensor (`{baseUrl}/history?entity_id={sensor.entityId}`, then closes the group's popup).
+4. `Open in HA` button for that sensor (hidden when `baseUrl` is empty; otherwise `{baseUrl}/history?entity_id={sensor.entityId}`, then closes the group's popup).
 
 Footer: **one** `Refresh` button → `HomeAssistant.fetchAll()`. Both buttons keep `colSurfaceContainerHigh` / hover / ripple, and their `hovered` flags continue to count toward popup `hovered`.
 
 ## Settings: `ServicesConfig.qml`
 
-HA section keeps `enable` switch, `baseUrl`, `token`, `fetchInterval` as-is. The single `entityId`/`displayName`/`decimals` controls become a `Repeater` over the effective sensor list (`HomeAssistant.effectiveConfigSensors()`): one row per sensor with entity-id text field, display-name text field, `ConfigSpinBox` decimals (0–3), and a delete button; plus an `Add sensor` button that appends `{entityId: "", displayName: "", decimals: Config…decimals}` (empty = "Not configured"). Every add/edit/remove writes the whole edited copy back into `Config.options.homeAssistant.sensors` (push/filter idiom) so `Repeater` and `FileView` debounce persist them. No new widget file; the editor is inline in the section.
+HA section keeps `enable` switch, `baseUrl`, `token` (committed on `editingFinished`, not per keystroke), `fetchInterval` as-is. The single `entityId`/`displayName`/`decimals` controls become a `Repeater` over the effective sensor list (`HomeAssistant.effectiveConfigSensors()`): one row per sensor with entity-id text field, display-name text field, bar `ConfigSpinBox` decimals (0–3), popup `ConfigSpinBox` decimals (`-1` = raw), and a delete button; plus an `Add sensor` button that appends `{entityId: "", displayName: "", decimals: Config…decimals, popupDecimals: -1}` (empty = "Not configured"). A hint notes the 3–4 sensor recommendation, that legacy `config.json` scalars are ignored once `sensors` is non-empty, and that empty rows collapse to one pill. Every add/edit/remove writes the whole edited copy back into `Config.options.homeAssistant.sensors` (push/filter idiom) so `Repeater` and `FileView` debounce persist them. No new widget file; the editor is inline in the section.
 
 ## Error handling
 
 | Condition | Per-sensor `status` | Pill | Popup card |
 |---|---|---|---|
-| `200` + numeric state | `ok` | formatted value + icon | raw value + unit, time, Open button |
+| `200` + numeric state | `ok` | formatted value + icon | formatted (`popupDecimals`) or raw value + unit, time, Open button |
 | `200` + `unavailable`/`unknown` | `ok` | `--`, `cloud_off`, muted, progress 0 | raw state string |
 | empty / `sensor.example` entityId | `unconfigured` (no fetch) | `Not configured`, `cloud_off`, muted | `Not configured`, no Open button |
 | `401` (bad token) | `unauthorized` | `warning`, `--` | `Token rejected — check Settings` |
@@ -147,10 +147,10 @@ Old `config.json` (legacy scalars only): `syncSensors` synthesizes one sensor; p
 
 No automated suite (repo has none). Manual, after `install-files -f` + `qs -c ii` restart:
 
-1. Single legacy entity → one pill, same value/format as v1 (bar decimals, popup raw, no space).
-2. Two entities (e.g. `sensor.battery` + temperature) → two pills updating independently; shared popup shows both cards, one Refresh refreshes both, per-sensor Open buttons open distinct history URLs.
-3. Per-sensor decimals/name: change one sensor's `decimals` → its bar pill only re-rounds.
-4. `unavailable`/`unknown` (mock or real) → pill `--`/`cloud_off`/0% head-dot gone; popup card raw text.
+1. Single legacy entity → one pill, same value/format as v1 (bar decimals, popup raw by default, no space).
+2. Two entities (e.g. `sensor.battery` + temperature) → two pills updating independently; shared popup shows both cards, one Refresh refreshes both, per-sensor Open buttons open distinct history URLs. Hover-open: cursor can cross from bar to popup (2 s grace) and hold the popup on its buttons; click pins it.
+3. Per-sensor decimals/name: change one sensor's `decimals` → its bar pill only re-rounds; change `popupDecimals` → its popup card only re-rounds.
+4. `unavailable`/`unknown` (mock or real) → pill `--`/`cloud_off`/0% head-dot gone; popup card raw text. Five+ sensors wrap to a second popup row instead of going off-screen.
 5. `401` → all pills `warning`; network loss on one sensor (or HA down) → per-sensor `Offline` without clearing the others.
 6. Settings: add/remove/rename rows persists after restart; `enable=false` hides the group without restart.
-7. Logs: `Configuration Loaded`, `[HA] fetch…` per sensor, no `Cannot assign`/`Type … unavailable` QML errors; `./diagnose` clean.
+7. Logs: `Configuration Loaded`, no `Cannot assign`/`Type … unavailable` QML errors; no token-length or per-keystroke secret-tool spam in logs; `./diagnose` clean.

@@ -37,15 +37,21 @@ StyledPopup {
             anchors.centerIn: parent
             spacing: 5
 
-            RowLayout {
+            // Flow (not RowLayout) so many sensors wrap instead of
+            // growing the popup off-screen. Max 4 cards per line.
+            Flow {
                 id: sensorRow
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 6
+                readonly property int maxLineWidth: 4 * 180 + 3 * 6
+                readonly property int sensorCount: HomeAssistant.sensorsForModel.length
+                width: Math.min(sensorCount * 180 + Math.max(0, sensorCount - 1) * 6, maxLineWidth)
 
             Repeater {
                 model: ScriptModel { values: HomeAssistant.sensorsForModel }
                 delegate: ColumnLayout {
                     required property var modelData
+                    width: 180
                     Layout.preferredWidth: 180
                     Layout.alignment: Qt.AlignTop
 
@@ -106,6 +112,7 @@ StyledPopup {
                                     if (s.state === "unavailable" || s.state === "unknown") return s.state;
                                     var unit = s.attributes?.unit_of_measurement ?? "";
                                     var pd = s.popupDecimals ?? -1;
+                                    if (isNaN(pd)) pd = -1;
                                     var value = pd < 0 ? s.state : HomeAssistant.formatValue(s.state, pd);
                                     return unit ? (value + " " + unit) : value;
                                 }
@@ -134,7 +141,7 @@ StyledPopup {
                     }
 
                     RowLayout {
-                        visible: (modelData?.entityId ?? "") !== ""
+                        visible: (modelData?.entityId ?? "") !== "" && ((Config.options.homeAssistant.baseUrl ?? "").trim() !== "")
                         Layout.alignment: Qt.AlignHCenter
                         spacing: 8
 
@@ -150,7 +157,8 @@ StyledPopup {
                             }
                             onClicked: {
                                 var s = modelData;
-                                var baseUrl = Config.options.homeAssistant.baseUrl.replace(/\/$/, "");
+                                var baseUrl = (Config.options.homeAssistant.baseUrl ?? "").trim().replace(/\/$/, "");
+                                if (baseUrl === "") return;
                                 Quickshell.execDetached(["xdg-open", baseUrl + "/history?entity_id=" + encodeURIComponent(s.entityId)]);
                                 if (hoverTarget) {
                                     hoverTarget.popupOpen = false;
