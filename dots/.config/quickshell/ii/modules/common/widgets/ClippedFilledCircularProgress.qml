@@ -64,10 +64,10 @@ Item {
             ShapePath {
                 id: primaryPath
                 pathHints: ShapePath.PathSolid & ShapePath.PathNonIntersecting
-                strokeColor: root.colPrimary
-                strokeWidth: root.lineWidth
+                strokeColor: root.degree > 0 ? root.colPrimary : "transparent"
+                strokeWidth: root.degree > 0 ? root.lineWidth : 0
                 capStyle: ShapePath.RoundCap
-                fillColor: root.colPrimary
+                fillColor: root.degree > 0 ? root.colPrimary : "transparent"
 
                 startX: root.centerX
                 startY: root.centerY
