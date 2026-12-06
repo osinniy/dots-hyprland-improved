@@ -583,6 +583,16 @@ Singleton {
                 property int stronglyAdviseUpdateThreshold: 200 // packages
             }
             
+            property JsonObject homeAssistant: JsonObject {
+                property bool enable: false
+                property string baseUrl: "http://192.168.1.50:8123"
+                property string entityId: "sensor.example"
+                property string displayName: "" // empty = use HA friendly_name
+                property int fetchInterval: 10 // seconds, range 5-60
+                property int decimals: 1 // decimal places for numeric values, range 0-3
+                property list<var> sensors: []
+            }
+
             property JsonObject wallpaperSelector: JsonObject {
                 property bool useSystemFileDialog: false
             }

@@ -1,11 +1,16 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 
 ContentPage {
     forceWidth: true
+
+    Component.onCompleted: {
+        KeyringStorage.fetchKeyringData();
+    }
 
     ContentSection {
         icon: "neurology"
@@ -272,6 +277,162 @@ ContentPage {
             stepSize: 5
             onValueChanged: {
                 Config.options.bar.weather.fetchInterval = value;
+            }
+        }
+    }
+
+    ContentSection {
+        icon: "home"
+        title: Translation.tr("Home Assistant")
+        ConfigRow {
+            ConfigSwitch {
+                buttonIcon: "home"
+                text: Translation.tr("Enable Home Assistant widget")
+                checked: Config.options.homeAssistant.enable
+                onCheckedChanged: {
+                    Config.options.homeAssistant.enable = checked;
+                }
+            }
+        }
+
+        MaterialTextArea {
+            Layout.fillWidth: true
+            placeholderText: Translation.tr("Base URL (e.g. http://192.168.1.50:8123)")
+            text: Config.options.homeAssistant.baseUrl
+            wrapMode: TextEdit.Wrap
+            onTextChanged: {
+                Config.options.homeAssistant.baseUrl = text;
+            }
+        }
+
+        MaterialTextField {
+            Layout.fillWidth: true
+            placeholderText: Translation.tr("Long-lived access token")
+            echoMode: TextInput.Password
+            text: KeyringStorage.keyringData?.homeAssistant?.token ?? ""
+            // Commit on focus loss/Enter only: per-keystroke writes spawn a
+            // `secret-tool store` process and trigger a fetch per keystroke.
+            onEditingFinished: {
+                var stored = KeyringStorage.keyringData?.homeAssistant?.token ?? "";
+                var next = text.trim();
+                if (next !== stored) {
+                    KeyringStorage.setNestedField(["homeAssistant", "token"], next);
+                }
+            }
+        }
+
+        ConfigSpinBox {
+            icon: "av_timer"
+            text: Translation.tr("Polling interval (s)")
+            value: Config.options.homeAssistant.fetchInterval
+            from: 5
+            to: 60
+            stepSize: 1
+            onValueChanged: {
+                Config.options.homeAssistant.fetchInterval = value;
+            }
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colOnSurfaceVariant
+            text: Translation.tr("Up to 3–4 sensors recommended (popup wraps after 4). Once the sensors list below is non-empty, legacy Entity ID fields in config.json are ignored. Rows with an empty Entity ID collapse into a single 'Not configured' pill.")
+        }
+
+        Repeater {
+            model: ScriptModel { values: HomeAssistant.effectiveConfigSensors() }
+            delegate: ColumnLayout {
+                required property var modelData
+                required property int index
+                Layout.fillWidth: true
+
+                MaterialTextArea {
+                    Layout.fillWidth: true
+                    placeholderText: Translation.tr("Entity ID (e.g. sensor.living_room_temperature)")
+                    text: modelData.entityId
+                    wrapMode: TextEdit.Wrap
+                    onEditingFinished: {
+                        if (text !== modelData.entityId) {
+                            var copy = HomeAssistant.effectiveConfigSensors().slice();
+                            copy[index] = { "entityId": text, "displayName": copy[index].displayName ?? "", "decimals": copy[index].decimals ?? 1, "popupDecimals": copy[index].popupDecimals ?? -1 };
+                            Config.options.homeAssistant.sensors = copy;
+                        }
+                    }
+                }
+
+                MaterialTextArea {
+                    Layout.fillWidth: true
+                    placeholderText: Translation.tr("Display name (empty = use HA name, e.g. Battery)")
+                    text: modelData.displayName
+                    wrapMode: TextEdit.Wrap
+                    onEditingFinished: {
+                        if (text !== modelData.displayName) {
+                            var copy = HomeAssistant.effectiveConfigSensors().slice();
+                            copy[index] = { "entityId": copy[index].entityId, "displayName": text, "decimals": copy[index].decimals ?? 1, "popupDecimals": copy[index].popupDecimals ?? -1 };
+                            Config.options.homeAssistant.sensors = copy;
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+
+                    ConfigSpinBox {
+                        Layout.fillWidth: true
+                        icon: "123"
+                        text: Translation.tr("Bar decimals")
+                        value: modelData.decimals
+                        from: 0
+                        to: 3
+                        stepSize: 1
+                        onValueChanged: {
+                            if (value !== modelData.decimals) {
+                                var copy = HomeAssistant.effectiveConfigSensors().slice();
+                                copy[index] = { "entityId": copy[index].entityId, "displayName": copy[index].displayName ?? "", "decimals": value, "popupDecimals": copy[index].popupDecimals ?? -1 };
+                                Config.options.homeAssistant.sensors = copy;
+                            }
+                        }
+                    }
+
+                    ConfigSpinBox {
+                        Layout.fillWidth: true
+                        icon: "123"
+                        text: Translation.tr("Popup decimals (-1 = raw)")
+                        value: modelData.popupDecimals ?? -1
+                        from: -1
+                        to: 3
+                        stepSize: 1
+                        onValueChanged: {
+                            if (value !== (modelData.popupDecimals ?? -1)) {
+                                var copy = HomeAssistant.effectiveConfigSensors().slice();
+                                copy[index] = { "entityId": copy[index].entityId, "displayName": copy[index].displayName ?? "", "decimals": copy[index].decimals ?? 1, "popupDecimals": value };
+                                Config.options.homeAssistant.sensors = copy;
+                            }
+                        }
+                    }
+
+                    RippleButton {
+                        Layout.alignment: Qt.AlignLeft
+                        buttonText: Translation.tr("Remove")
+                        enabled: HomeAssistant.effectiveConfigSensors().length > 1
+                        onClicked: {
+                            var copy = HomeAssistant.effectiveConfigSensors().slice().filter((_, i) => i !== index);
+                            Config.options.homeAssistant.sensors = copy;
+                        }
+                    }
+                }
+            }
+        }
+
+        RippleButton {
+            Layout.alignment: Qt.AlignLeft
+            buttonText: Translation.tr("Add sensor")
+            onClicked: {
+                var copy = HomeAssistant.effectiveConfigSensors().slice();
+                copy.push({ "entityId": "", "displayName": "", "decimals": Config.options.homeAssistant.decimals ?? 1, "popupDecimals": -1 });
+                Config.options.homeAssistant.sensors = copy;
             }
         }
     }
